@@ -12,6 +12,11 @@ from sae_debias.protocol import set_seed
 
 # Create the main Typer CLI application.
 app = typer.Typer(help="CLI for sae-debias experiments.")
+@app.command("info")
+
+def info() -> None:
+    """Print basic package info."""
+    typer.echo("sae-debias Phase 0 CLI ready.")
 
 
 @app.command("smoke-test")
