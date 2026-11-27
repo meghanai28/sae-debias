@@ -1,20 +1,24 @@
 [build-system]
+# Use standard setuptools so `pip install -e .` or `uv pip install --system -e .` works reliably.
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "sae-debias"
 version = "0.1.0"
+description = "Shared evaluation harness and 2x2 debiasing/pruning/projection codebase"
 requires-python = ">=3.10"
+# Keep core dependencies minimal so Colab installs quickly and avoids version conflicts.
 dependencies = [
-    "torch",
-    "numpy",
-    "scikit-learn",
-    "typer",
+    "torch>=2.1",
+    "numpy>=1.24",
+    "typer>=0.9",
 ]
 
 [project.scripts]
+# Exposes `sae-debias ...` as a terminal command pointing to `app` inside `sae_debias/cli.py`.
 sae-debias = "sae_debias.cli:app"
 
 [tool.setuptools.packages.find]
+# Tells setuptools that our importable package lives inside `src/` (the `src` layout prevents accidental local-folder imports).
 where = ["src"]
