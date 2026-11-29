@@ -7,7 +7,7 @@ from torch import nn
 
 
 class ShortcutCNN(nn.Module):
-    def __init__(self, hidden_dim: int = 128) -> None:
+    def __init__(self, hidden_dim: int = 128, num_classes: int = 10) -> None:
         super().__init__()
         self.conv1 = nn.Conv2d(3, 32, kernel_size=5, padding=2)
         self.conv2 = nn.Conv2d(32, 64, kernel_size=5, padding=2)
@@ -15,7 +15,7 @@ class ShortcutCNN(nn.Module):
         self.flatten = nn.Flatten()
         self.hidden = nn.Linear(64 * 7 * 7, hidden_dim)
         self.relu = nn.ReLU()
-        self.classifier = nn.Linear(hidden_dim, 10)
+        self.classifier = nn.Linear(hidden_dim, num_classes)
         self.hidden_mask: torch.Tensor | None = None
 
     def forward_hidden(self, x: torch.Tensor) -> torch.Tensor:
