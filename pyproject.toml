@@ -11,13 +11,15 @@ requires-python = ">=3.10"
 # Keep core dependencies minimal so Colab installs quickly and avoids version conflicts.
 dependencies = [
     "torch>=2.1",
+    "torchvision>=0.16",
     "numpy>=1.24",
     "typer>=0.9",
 ]
 
 [project.scripts]
-# Exposes `sae-debias ...` as a terminal command pointing to `app` inside `sae_debias/cli.py`.
+# Exposes the Phase 0 and Track 1 command-line applications.
 sae-debias = "sae_debias.cli:app"
+sae-debias-track1 = "sae_de_bias.cli_phase1:app"
 
 [tool.setuptools.packages.find]
 # Tells setuptools that our importable package lives inside `src/` (the `src` layout prevents accidental local-folder imports).
