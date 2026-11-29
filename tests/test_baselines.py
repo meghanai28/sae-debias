@@ -121,6 +121,16 @@ class DFRTests(unittest.TestCase):
         ours = (torch.tensor(X) @ W.T + b).argmax(-1).numpy()
         self.assertTrue((ours == lr.predict(X)).all())
 
+    def test_multiclass_one_vs_rest_head_matches_sklearn_predict(self):
+        from sae_debias.baselines.track2.dfr import _fit
+        rng = np.random.RandomState(0)
+        X = rng.randn(400, 5)
+        y = np.argmax(X[:, :4] + 0.3 * rng.randn(400, 4), axis=1)          # 4 classes
+        m, W, b = _fit(0.5, X, y, n_classes=4)
+        ours = (X @ W.T + b).argmax(1)
+        self.assertTrue((ours == m.predict(X)).all())
+        self.assertEqual(W.shape, (4, 5))
+
     def test_dfr_recovers_core_feature(self):
         model = Stub()
         before = wga_on(model, TEST)

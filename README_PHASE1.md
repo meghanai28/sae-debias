@@ -44,12 +44,12 @@ python -m sae_debias.phase1.cli summarize --runs-dir runs --quiet    # only writ
 
 - **`summary.md`**, a report with a "How to read" block and these sections:
   0. **Consistency checks**: seeds found per command, machines/PyTorch versions, data settings and data fingerprints, with warnings when runs are mixed.
-  1. **Unedited ERM model**: test accuracy, WGA and the 4 group accuracies (the starting point).
-  2. **Track 1**: WGA at fixed budgets k = 8/16/32/64 and the best k on test (reference only); every method x stopping rule with the k chosen, test accuracy, WGA, all 4 group accuracies and how often the rule fired; paired bootstrap 95% CIs vs. the unedited model and vs. the random control (`*` marks CIs that exclude 0). JTT appears as the all-tracks reference row.
-  3. **Track 2** (one section per variant, e.g. with/without bias refit): WGA at every projection rank; every row (our methods, published baselines, references) with `family` and `supervision` tags, the rank chosen, accuracy, WGA and group accuracies; paired CIs. JTT appears here too.
-- **`summary_rows.csv`**, one line per (track, method, rule, seed) with accuracy, WGA, the 4 group accuracies, device and PyTorch version: the input for plots such as WGA vs. accuracy Pareto fronts.
+  1. **Unedited ERM model and SAE health**: test accuracy, WGA, matched / mismatched accuracy (the starting point); live and dead SAE latents and fraction of variance explained.
+  2. **Track 1**: WGA at fixed budgets k = 8/16/32/64 and the best k on test (reference only); where the global ranking prunes from (units per layer at each k); every method x stopping rule with the k chosen, units per layer, test accuracy, WGA, matched / mismatched accuracy and how often the rule fired; paired bootstrap 95% CIs vs. the unedited model and vs. random pruning over the same units (`*` marks CIs that exclude 0). JTT appears as the all-tracks reference row.
+  3. **Track 2** (one section per variant, e.g. with/without bias refit): WGA at every projection rank; every row (our methods, published baselines, references) with `family` and `supervision` tags, the rank chosen, accuracy, WGA, matched / mismatched accuracy; paired CIs. JTT appears here too.
+- **`summary_rows.csv`**, one line per (track, method, rule, seed) with accuracy, WGA, matched / mismatched accuracy, device and PyTorch version: the input for plots such as WGA vs. accuracy Pareto fronts.
 
-Groups are `2 * y + color`: g0 and g3 are color-matched, g1 and g2 color-mismatched. A worst-group gain only counts if g0/g3 do not collapse, which is why every table shows all four.
+Groups are the 100 (digit, color) cells. A cell is *matched* when the color is the digit's own color. Overall test accuracy is LfF's "unbiased accuracy" (test colors are uniform) and mismatched accuracy is LfF's "bias-conflicting accuracy". A worst-group gain only counts if matched accuracy does not collapse, which is why every table shows both.
 
 ## Code layout
 
@@ -64,13 +64,14 @@ src/sae_debias/
 │   ├── device.py              pick_device (cuda > mps > cpu, or forced) + run-environment metadata
 │   └── stopping.py            cal split (score/stop halves), label-free metrics, stopping rules
 ├── models/
-│   ├── cnn.py                 ShortcutCNN (+ hidden-neuron mask), hidden_activations()
+│   ├── cnn.py                 ShortcutCNN with prunable units (conv1/conv2 channels, hidden neurons)
 │   ├── sae.py                 Top-k SAE (Gao et al. 2024 recipe with AuxK; `basic` = original) + health
 │   └── train.py               ERM training
-├── datasets/
-│   └── colored_mnist.py       binary Colored MNIST + train/cal/test split + data fingerprint
-├── track1/                    neuron pruning
-│   ├── pruning.py             scorers (SCORERS) + fixed-budget wrappers
+├── datasets/                  registry for --dataset (Phase 2 adds its dataset here)
+│   └── colored_mnist.py       LfF Colored MNIST (official generator) + train/cal/test split + fingerprint
+├── track1/                    unit pruning (conv channels + hidden neurons)
+│   ├── pruning.py             scorers (SCORERS) + fixed-budget hidden-neuron wrappers (`run`)
+│   ├── units.py               global unit index across layers, masks, per-layer counts
 │   └── stopping.py            prune step by step with a stopping rule
 ├── track2/                    direction projection
 │   ├── directions.py          direction finders (FINDERS): sae, mistake_pca, mean_diff, random
@@ -89,7 +90,8 @@ src/sae_debias/
     │                          `sweep` (many seeds/commands), `summarize` (report)
     └── summarize.py           builds summary.md + summary_rows.csv from the run logs
 tests/                         test_stopping.py, test_track1_pruning.py, test_track2.py,
-                               test_baselines.py, test_summarize.py, test_sae.py,
+                               test_baselines.py, test_summarize.py, test_sae.py, test_units.py,
+                               test_colored_mnist.py,
                                test_cli_end_to_end.py (every command on tiny fake data, CPU)
 ```
 
@@ -120,7 +122,11 @@ done
 python -m sae_debias.phase1.cli stop --seed 0
 ```
 
-Splits the calibration set into a **score** half (ranks neurons) and a **stop** half (judges the rules), then for every method (`sae_guided`, `oneshot_gradient`, `iterative_gradient`, `magnitude`, plus a `random` ranking control; `dcwp` is currently disabled) prunes in steps of 4 up to 64 neurons under each rule:
+Splits the calibration set into a **score** half (ranks units) and a **stop** half (judges the rules), then for every method (`sae_guided`, `oneshot_gradient`, `iterative_gradient`, `magnitude`, plus a `random` ranking control; `dcwp` is currently disabled) prunes in steps of 4 up to 64 units under each rule.
+
+**Units and layers.** Units are conv1 channels (32), conv2 channels (64) and hidden neurons (128), pruned whole (a channel's entire activation map, or a neuron). By default (`--prune-layers conv1,conv2,hidden`) the main rows rank units from all three layers in **one global list**, as attribution-based pruning does (Taylor criterion, Molchanov et al. 2017/2019; Sparse Feature Circuits): mistake-gradient scores are first-order estimates of the change in mistake loss, so they are comparable across layers. SAE guidance only scores hidden neurons (the SAE lives there); magnitude norms are divided by each layer's mean. With `--layer-controls` (default) the same one-shot gradient is also run **inside each single layer** (`oneshot_gradient@conv1/@conv2/@hidden`), each with a random control over the same units (`random@conv1/...`), to show where the shortcut lives and whether pooling layers helps. Every result logs how many units it pruned from each layer. `--prune-layers hidden` reproduces the original hidden-only Track 1.
+
+Stopping rules:
 
 - `fixed`: always prune to `--max-budget`.
 - `loss_plateau`: stop when calibration loss stops falling (expected to stop at k=0 on in-distribution calibration data).
@@ -138,7 +144,7 @@ python -m sae_debias.phase1.cli track2 --seed 0 --recalibrate   # + refit classi
 
 Instead of deleting neurons, Track 2 removes **directions** from the 128-d hidden layer. Directions come from the score half of calibration (no group labels), most important first:
 
-- `sae`: decoder vectors of SAE features that fire more on mistakes than on correct examples.
+- `sae`: decoder vectors of the SAE features whose removal most lowers the loss on calibration mistakes (attribution, see Top-k SAE below; `--sae-rule contrast` is the earlier "fires more on mistakes" rule, kept as an ablation).
 - `mistake_pca`: top principal directions of the hidden activations on mistakes.
 - `mean_diff`: mean activation on mistakes minus mean on correct examples (rank 1).
 - `random`: random orthonormal directions (control).
@@ -177,7 +183,7 @@ All baselines for a seed use the same data, calibration split and test set as `s
 
 ERM CNN:
 
-- Architecture: Conv2d(3,32,5,pad=2) -> ReLU -> MaxPool -> Conv2d(32,64,5,pad=2) -> ReLU -> MaxPool -> Linear(64*7*7,128) -> ReLU -> Linear(128,2)
+- Architecture: Conv2d(3,32,5,pad=2) -> ReLU -> MaxPool -> Conv2d(32,64,5,pad=2) -> ReLU -> MaxPool -> Linear(64*7*7,128) -> ReLU -> Linear(128,10)
 - Optimizer: Adam
 - Learning rate: `1e-3`
 - Weight decay: `1e-4`
@@ -185,15 +191,13 @@ ERM CNN:
 - Epochs: 20
 - Seed list: 0–7
 
-Colored MNIST:
+Dataset (`--dataset colored_mnist`, the only one in Phase 1; Phase 2 registers its own in `src/sae_debias/datasets/__init__.py`):
 
-- Label: binary, `y = 1 if digit < 5 else 0`. Labels are clean (never flipped), so the accuracy ceiling is 100%.
-- Training/calibration label-color correlation: 98% (`--train-corr`); test: 10%
-- Colors: binary red/blue, assigned from the binary label
-- Input difficulty: fixed Gaussian pixel noise, std 0.3 (`--noise-std`), drawn once per image and added after coloring, on all splits. It makes digit shape harder to read than color, so the ERM model leans on color.
-- Dataset group ID: `2 * y + color_id`. Groups 0 and 3: color matches label; groups 1 and 2: color conflicts.
-- Splits: the 60k MNIST training images are colored first, then split with a seeded permutation (`seed + 2000`) into 50k **train** (CNN training only) and 10k held-out **calibration** (`--cal-size`, default 10,000). The calibration split keeps the 98% training correlation; it is used for neuron scoring and stopping rules, never for training the CNN. Test is the 10k MNIST test set (10% correlation).
-- Calibration batches include group IDs. Pruning scores use no group information.
+- **LfF Colored MNIST** (Learning from Failure, Nam et al. 2020; also DCWP's benchmark), generated exactly as LfF's official code (`make_dataset.py`, `colored_mnist_protocol.py`): label = digit (10 classes); each digit has a color from LfF's official palette; the digit strokes are colored with `clamp(color + N(0, std^2))`, background black, quantized to uint8.
+- Bias-aligned fraction: 98% of training/calibration images have their digit's own color (`--train-corr 0.98` = LfF skew 2%; LfF's grid is 5%, 2%, 1%, 0.5%); the other 2% get the other 9 colors in equal shares, assigned deterministically as LfF does. Test: every color equally often per digit (LfF's unbiased split).
+- Color jitter: `--color-severity` 1..5 = std 0.05, 0.02, 0.01, 0.005, 0.002 (default 4, as in LfF's README). No pixel noise (`--noise-std 0`, as in LfF).
+- Groups (diagnostic only): `10 * digit + color`, the 100 (digit, color) cells; matched = digit's own color. In a 5k stop half with 2% conflicting images most mismatched cells hold only 0-2 images, so group-labeled model selection (official AFR, DFR, JTT) is noisy; label-free methods are unaffected.
+- Splits: the 60k MNIST training images are colored first, then split with a seeded permutation (`seed + 2000`) into 50k **train** (CNN training only) and 10k held-out **calibration** (`--cal-size`). Calibration keeps the 98% correlation and is used only to choose edits and stop, never to train the CNN. Test is the 10k MNIST test set.
 
 Top-k SAE:
 
@@ -205,18 +209,18 @@ Top-k SAE:
   - AuxK loss: a latent that has not fired during the last pass over the data is dead; the top `d_in/2 = 64` dead latents are trained to reconstruct the residual `x - x_hat`, weighted by `1/32`. This keeps the dictionary alive
 - Recipe `basic` (`--sae-recipe basic --sae-examples 10240`): the original SAE, reproduced bit-for-bit (plain MSE, no `b_pre`, no decoder normalization, no AuxK). On this data it left about 88% of the 512 latents dead; it is kept as an ablation
 - SAE health is logged in every run (`sae_info.health`: fraction of variance explained, alive and dead latents) and reported by `summarize`
-- SAE neuron ranking: contrast mean SAE codes on mistake vs. correct calibration examples, keep only features that are MORE active on mistakes (`diff.clamp(min=0)`), and score each hidden neuron by how much those features add to it through the (signed) decoder. `signed=False` reproduces the legacy `|decoder * diff|` score for ablations.
+- SAE feature selection (`--sae-rule attribution`, default): attribution patching on SAE features (Marks et al. 2024, Sparse Feature Circuits). With `h = W_dec z + b_pre + error`, the score of feature f is `sum over calibration mistakes of z_f * (dL/dh . d_f)`, the first-order drop in mistake loss from zeroing it; positive = harmful. Track 2 removes the decoder directions of the top harmful features; Track 1 scores each hidden neuron by how much of the harmful features' attribution flows through it. `--sae-rule contrast` is the earlier rule (mean code on mistakes minus correct), kept as an ablation.
 
 Track 1 methods:
 
-- SAE-guided deletion: mask the highest-scoring hidden neurons and log their IDs in score order under `extra.pruned_indices`.
-- One-shot mistake-gradient: rank the signed first-order effect `sum(h * dL_mistake/dh)` over misclassified calibration examples. Zeroing neuron i changes mistake loss by about `-h_i * dL/dh_i`, so large positive scores are neurons whose removal lowers mistake loss. `signed=False` reproduces the legacy `|h * dL/dh|` score for ablations.
-- Iterative mistake-gradient: recompute rankings after each 4-neuron step.
-- Magnitude L2: prune lowest combined incoming and classifier-outgoing neuron L2 magnitude.
+- SAE-guided deletion: mask the highest-scoring hidden neurons (SAE attribution routed to neurons) and log them in score order under `extra.pruned_indices`.
+- One-shot mistake-gradient: rank units by the signed first-order effect `sum(a * dL_mistake/da)` over misclassified calibration examples (summed over a channel's map for conv units). Zeroing a unit changes mistake loss by about `-sum(a * dL/da)`, so large positive scores are units whose removal lowers mistake loss. `signed=False` reproduces the legacy absolute score for ablations.
+- Iterative mistake-gradient: recompute rankings after each 4-unit step.
+- Magnitude L2: prune units with the lowest incoming + outgoing weight norm (normalized per layer when several layers compete).
 - DCWP: currently an explicit neuron-level placeholder in `pruning.py`, and **disabled in the CLI** (commented out in `phase1/cli.py`). Even oracle color-selective neuron pruning caps near the random control on this dataset, so neuron-level DCWP is skipped for now. Re-enable it once the team's canonical (weight-level) Park et al. implementation replaces the placeholder.
 
-Budgets: 8, 16, 32, 64 hidden neurons (copy these settings for shared comparisons).
+Budgets: 8, 16, 32, 64 units (copy these settings for shared comparisons).
 
-All checked-in `runs/*.json` are stale: they use the old 10-class parity dataset, trained on all 60k images, scored neurons on training mistakes, and their SAE rows predate the score-order fix. Rerun every method before comparing.
+Earlier run logs (the binary red/blue dataset, the parity dataset) were removed; rerun everything with the current code.
 
 Metrics include overall accuracy, worst-group accuracy, and per-group accuracy. In this runner, `clean_acc_drop` measures the change in overall accuracy on the shifted colored test set (baseline minus edited accuracy).

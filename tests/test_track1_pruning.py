@@ -22,7 +22,7 @@ class SAEPruningTest(unittest.TestCase):
         mistakes = torch.tensor([True, False])
         with patch("sae_debias.track1.pruning.collect_calibration",
                    return_value=(activations, mistakes, None)):
-            result = sae_guided_pruning(model, [], budget=2, sae=sae)
+            result = sae_guided_pruning(model, [], budget=2, sae=sae, rule="contrast")
 
         self.assertEqual(model.hidden_mask.tolist(), [1., 0., 1., 0.])
         self.assertEqual(result["extra"]["pruned_indices"], [3, 1])

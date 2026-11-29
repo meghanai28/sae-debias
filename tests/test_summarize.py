@@ -18,7 +18,9 @@ def env(name="GPU-A"):
 
 
 def data(fp):
-    return {"train_corr": 0.98, "noise_std": 0.3, "cal_size": 10000, "fingerprint": fp}
+    # 2x2 fixture: groups = 2 * label + attribute (n_attr = 2); the summary is generic over n_attr
+    return {"dataset": "colored_mnist", "n_attr": 2, "train_corr": 0.98, "severity": 4, "noise_std": 0.0,
+            "cal_size": 10000, "fingerprint": fp}
 
 
 def stop_run(seed, wga_shift=0.0, machine="GPU-A", fp=None):

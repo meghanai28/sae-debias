@@ -1,7 +1,9 @@
-"""Track 1: neuron pruning with label-free stopping rules.
+"""Track 1: unit pruning with label-free stopping rules.
 
-Walks down a neuron ranking in steps of `step_size`, checking a rule from
-`sae_debias.core.stopping` on the held-out stop half after every step.
+Walks down a unit ranking in steps of `step_size`, checking a rule from
+`sae_debias.core.stopping` on the held-out stop half after every step. Units can come
+from several layers at once (`layers`, see track1.units); the default ("hidden",) prunes
+hidden neurons only, exactly as before.
 """
 
 from __future__ import annotations
@@ -23,19 +25,13 @@ from sae_debias.core.stopping import (
     resolve_tol,
     rule_name,
 )
-from sae_debias.track1.pruning import _as_keep, mistake_gradient_scores
+from sae_debias.track1.pruning import mistake_gradient_scores
+from sae_debias.track1.units import apply_pruned, describe, total_units
 
 
 def ranking_from_scores(scores: torch.Tensor) -> List[int]:
     """Neuron indices, highest score first; ties broken by index (stable)."""
     return torch.argsort(scores.detach().cpu(), descending=True, stable=True).tolist()
-
-
-def _apply_pruned(model: nn.Module, pruned: Sequence[int]) -> None:
-    if len(pruned) == 0:
-        model.clear_hidden_mask()
-    else:
-        model.set_hidden_mask(_as_keep(model, list(pruned)))
 
 
 def prune_along_ranking(
@@ -50,6 +46,7 @@ def prune_along_ranking(
     patience: int = 2,
     device: Union[str, torch.device] = "cpu",
     method_name: str = "ranked_pruning",
+    layers: Sequence[str] = ("hidden",),
 ) -> MethodResult:
     """Prune down a fixed ranking (from one-shot `scores`, higher = prune first),
     checking `rule` on `stop_loader` after every step.
@@ -59,18 +56,20 @@ def prune_along_ranking(
     """
     require_fixed_order(stop_loader)
     model = model.to(device)
-    hidden_dim = model.hidden.out_features
-    if scores.numel() != hidden_dim:
-        raise ValueError(f"scores has {scores.numel()} entries; model has {hidden_dim} hidden neurons")
+    layers = tuple(layers)
+    n_units = total_units(model, layers)
+    if scores.numel() != n_units:
+        raise ValueError(f"scores has {scores.numel()} entries; layers {layers} have {n_units} units")
     ranking = ranking_from_scores(scores)
+    n_finite = int(torch.isfinite(scores).sum())          # -inf units (e.g. conv for SAE) are never pruned
 
-    model.clear_hidden_mask()
+    model.clear_masks()
     m0, base_correct = cal_metrics(model, stop_loader, device)
     trajectory: Trajectory = [{"k": 0, **m0}]
 
     stop_idx: Optional[int] = None
-    for k in budget_steps(step_size, max_budget, hidden_dim):
-        _apply_pruned(model, ranking[:k])
+    for k in budget_steps(step_size, max_budget, n_finite):
+        apply_pruned(model, ranking[:k], layers)
         mk, _ = cal_metrics(model, stop_loader, device, base_correct=base_correct)
         trajectory.append({"k": k, **mk})
         stop_idx = check_stopping_rule(trajectory, rule, tol=tol, patience=patience)
@@ -82,9 +81,9 @@ def prune_along_ranking(
 
     stopped_k = int(trajectory[stop_idx]["k"])
     pruned = ranking[:stopped_k]
-    _apply_pruned(model, pruned)
+    apply_pruned(model, pruned, layers)
     return _result(model, method_name, rule, tol, patience, step_size, max_budget,
-                   stopped_k, fired, trajectory, list(pruned))
+                   stopped_k, fired, trajectory, list(pruned), layers)
 
 
 def iterative_prune_with_stopping(
@@ -101,23 +100,25 @@ def iterative_prune_with_stopping(
     patience: int = 2,
     device: Union[str, torch.device] = "cpu",
     method_name: str = "iterative_mistake_gradient",
+    layers: Sequence[str] = ("hidden",),
 ) -> MethodResult:
     """Re-score the remaining neurons on `score_loader` (with the current mask
     applied) before every step; check `rule` on `stop_loader` after every step.
     """
     require_fixed_order(stop_loader)
     model = model.to(device)
-    hidden_dim = model.hidden.out_features
-    scorer_kwargs = scorer_kwargs or {}
+    layers = tuple(layers)
+    n_units = total_units(model, layers)
+    scorer_kwargs = dict(scorer_kwargs or {}, layers=layers)
 
-    model.clear_hidden_mask()
+    model.clear_masks()
     m0, base_correct = cal_metrics(model, stop_loader, device)
     trajectory: Trajectory = [{"k": 0, **m0}]
     history: List[List[int]] = [[]]          # history[i] = pruned set at trajectory[i]
     pruned: List[int] = []
 
     stop_idx: Optional[int] = None
-    for k in budget_steps(step_size, max_budget, hidden_dim):
+    for k in budget_steps(step_size, max_budget, n_units):
         scores = scorer_fn(model, score_loader, device, **scorer_kwargs).detach().cpu().clone()
         if pruned:
             scores[pruned] = float("-inf")    # never re-pick a pruned neuron
@@ -125,7 +126,7 @@ def iterative_prune_with_stopping(
         pruned = pruned + picks
         history.append(list(pruned))
 
-        _apply_pruned(model, pruned)
+        apply_pruned(model, pruned, layers)
         mk, _ = cal_metrics(model, stop_loader, device, base_correct=base_correct)
         trajectory.append({"k": len(pruned), **mk})
         stop_idx = check_stopping_rule(trajectory, rule, tol=tol, patience=patience)
@@ -136,13 +137,13 @@ def iterative_prune_with_stopping(
         stop_idx = index_if_never_fired(trajectory, rule, tol)
 
     final = history[stop_idx]
-    _apply_pruned(model, final)
+    apply_pruned(model, final, layers)
     return _result(model, method_name, rule, tol, patience, step_size, max_budget,
-                   len(final), fired, trajectory, list(final))
+                   len(final), fired, trajectory, list(final), layers)
 
 
 def _result(model, method_name, rule, tol, patience, step_size, max_budget,
-            stopped_k, fired, trajectory, pruned) -> MethodResult:
+            stopped_k, fired, trajectory, pruned, layers=("hidden",)) -> MethodResult:
     name = rule_name(rule)
     return make_result(
         model, stopped_k,
@@ -161,5 +162,7 @@ def _result(model, method_name, rule, tol, patience, step_size, max_budget,
             "rule_fired": fired,
             "trajectory": trajectory,
             "pruned_indices": pruned,
+            "layers": list(layers),
+            **describe(model, pruned, layers),
         },
     )

@@ -28,13 +28,12 @@ from sae_debias.core.device import DEVICE_CHOICES, environment_info, pick_device
 from sae_debias.core.eval import evaluate_model
 from sae_debias.core.protocol import set_seed
 from sae_debias.core.stopping import DEFAULT_TOL, RULES, budget_steps, split_cal_dataset
-from sae_debias.datasets.colored_mnist import NUM_CLASSES, data_fingerprint, load_colored_mnist
+from sae_debias.datasets import DATASETS
 from sae_debias.models.cnn import ShortcutCNN, hidden_activations
 from sae_debias.models.sae import train_topk_sae
 from sae_debias.models.train import train_erm
 from sae_debias.track1.pruning import (
     SCORERS,
-    _as_keep,
     # dcwp_pruning,  # disabled; see STOP_METHODS
     magnitude_pruning,
     mistake_gradient_pruning,
@@ -45,6 +44,7 @@ from sae_debias.track1.stopping import (
     prune_along_ranking,
     ranking_from_scores,
 )
+from sae_debias.track1.units import apply_pruned, describe, parse_layers, total_units
 from sae_debias.track2.directions import FINDERS
 from sae_debias.track2.projection import RankEditor, project_with_stopping
 
@@ -85,9 +85,25 @@ def main() -> None:
     """Phase 1 Colored MNIST experiment commands."""
 
 
+def _load_data(dataset: str, seed: int, data_dir: str, train_corr: float, noise_std: float,
+               cal_size: int, severity: int):
+    """Build (train, cal, test) for --dataset (see sae_debias.datasets) and a run-log description."""
+    if dataset not in DATASETS:
+        raise typer.BadParameter(f"--dataset must be one of {list(DATASETS)}, got {dataset!r}")
+    mod = DATASETS[dataset]
+    train_set, cal_set, test_set = mod.load(
+        data_dir, seed, cal_size=cal_size, train_corr=train_corr, noise_std=noise_std, severity=severity)
+    data_info = {"dataset": dataset, "name": mod.NAME, "n_classes": mod.NUM_CLASSES, "n_attr": mod.N_ATTR,
+                 "train_corr": train_corr, "conflict_ratio": round(1 - train_corr, 6), "test_corr": 0.10,
+                 "severity": severity, "noise_std": noise_std, "cal_size": cal_size,
+                 "fingerprint": mod.data_fingerprint(train_set, cal_set, test_set)}
+    return train_set, cal_set, test_set, data_info
+
+
 def _setup(seed, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
            train_corr, noise_std, cal_size, data_dir, device: str = "auto",
-           sae_recipe: str = "topk_auxk", sae_examples: int = 0) -> SimpleNamespace:
+           sae_recipe: str = "topk_auxk", sae_examples: int = 0,
+           severity: int = 4, dataset: str = "colored_mnist") -> SimpleNamespace:
     """Shared by `run`, `stop` and `track2`: build data, train the ERM CNN, train the SAE.
 
     The SAE is trained on hidden activations of the training split: all of them by default
@@ -96,14 +112,15 @@ def _setup(seed, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
     set_seed(seed)
     device = pick_device(device)
 
-    train_set, cal_set, test_set = load_colored_mnist(
-        data_dir, seed, cal_size=cal_size, train_corr=train_corr, noise_std=noise_std)
+    train_set, cal_set, test_set, data_info = _load_data(
+        dataset, seed, data_dir, train_corr, noise_std, cal_size, severity)
+    n_classes = data_info["n_classes"]
     # Data lives in memory, so no loader needs worker processes (num_workers=0 gives the same
     # batches as 2 workers and avoids slow process start-up on Windows/macOS).
     train_loader = DataLoader(train_set, batch_size=128, shuffle=True, num_workers=0)
     test_loader = DataLoader(test_set, batch_size=256, shuffle=False, num_workers=0)
 
-    model, train_info = train_erm(ShortcutCNN(num_classes=NUM_CLASSES), train_loader,
+    model, train_info = train_erm(ShortcutCNN(num_classes=n_classes), train_loader,
                                   epochs=epochs, lr=lr, device=device)
     baseline = evaluate_model(model, test_loader, device=device)
 
@@ -134,15 +151,15 @@ def _setup(seed, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
         sae_info={"latent_dim": sae_latent_dim, "k": sae_k, "epochs": sae_epochs, "lr": 1e-3,
                   "recipe": sae_info["recipe"], "n_train_activations": sae_info["n_train_activations"],
                   "health": sae_info["health"], "history": sae_info["history"]},
-        data_info={"label": "digit < 5", "train_corr": train_corr, "test_corr": 0.10,
-                   "noise_std": noise_std, "cal_size": cal_size,
-                   "fingerprint": data_fingerprint(train_set, cal_set, test_set)},
+        data_info=data_info,
+        n_classes=n_classes,
+        n_attr=data_info["n_attr"],
         env=environment_info(device),
     )
 
 
 def _fresh_copy(ctx: SimpleNamespace) -> ShortcutCNN:
-    candidate = ShortcutCNN(num_classes=NUM_CLASSES)
+    candidate = ShortcutCNN(num_classes=ctx.n_classes)
     candidate.load_state_dict(ctx.model.state_dict())
     return candidate.to(ctx.device)
 
@@ -166,9 +183,12 @@ def run(
     sae_epochs: int = 30,
     sae_recipe: str = "topk_auxk",
     sae_examples: int = 0,
+    sae_rule: str = "attribution",
     train_corr: float = 0.98,
-    noise_std: float = 0.3,
+    noise_std: float = 0.0,
     cal_size: int = 10_000,
+    dataset: str = "colored_mnist",
+    color_severity: int = 4,
     data_dir: str = "./data",
     out_dir: str = "./runs",
     device: str = "auto",
@@ -176,13 +196,14 @@ def run(
     """Fixed-budget Track 1 pruning: every method prunes exactly `budget` neurons."""
     ctx = _setup(seed, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
                  train_corr, noise_std, cal_size, data_dir, device,
-                 sae_recipe=sae_recipe, sae_examples=sae_examples)
+                 sae_recipe=sae_recipe, sae_examples=sae_examples,
+                 severity=color_severity, dataset=dataset)
     device = ctx.device
     cal_loader = DataLoader(ctx.cal_set, batch_size=256, shuffle=False, num_workers=0)
     sae = ctx.sae
 
     methods = {
-        "sae_guided": lambda m: sae_guided_pruning(m, cal_loader, budget, sae=sae, device=device),
+        "sae_guided": lambda m: sae_guided_pruning(m, cal_loader, budget, sae=sae, device=device, rule=sae_rule),
         "oneshot_gradient": lambda m: mistake_gradient_pruning(m, cal_loader, budget, device=device),
         "iterative_gradient": lambda m: mistake_gradient_pruning(m, cal_loader, budget, device=device, iterative=True, step_size=4),
         # "dcwp": lambda m: dcwp_pruning(m, cal_loader, budget, device=device),  # disabled; see STOP_METHODS
@@ -227,6 +248,8 @@ def stop(
     seed: int = 0,
     rules: str = ",".join(RULES),
     methods: str = ",".join(STOP_METHODS),
+    prune_layers: str = "conv1,conv2,hidden",
+    layer_controls: bool = True,
     step_size: int = 4,
     max_budget: int = 64,
     patience: int = 2,
@@ -237,9 +260,12 @@ def stop(
     sae_epochs: int = 30,
     sae_recipe: str = "topk_auxk",
     sae_examples: int = 0,
+    sae_rule: str = "attribution",
     train_corr: float = 0.98,
-    noise_std: float = 0.3,
+    noise_std: float = 0.0,
     cal_size: int = 10_000,
+    dataset: str = "colored_mnist",
+    color_severity: int = 4,
     data_dir: str = "./data",
     out_dir: str = "./runs",
     device: str = "auto",
@@ -251,51 +277,72 @@ def stop(
     stopped. A test-set sweep over every k is also logged per method; its best
     k ("oracle") uses test group labels and is a reference only, never used to
     choose anything. "random" is a random-ranking control.
+
+    Units: --prune-layers picks which layers' units compete in ONE global ranking (conv1
+    channels, conv2 channels, hidden neurons; default all three). Mistake-gradient scores are
+    first-order estimates of the change in mistake loss, comparable across layers; SAE guidance
+    only scores hidden neurons. With several layers and --layer-controls (default), the
+    one-shot gradient is also run inside each single layer ("oneshot_gradient@conv1", ...)
+    so global pooling can be compared with single-layer pruning; the log records how many
+    units each method prunes from each layer.
     """
     rule_list = _parse_list(rules, RULES, "rules")
     method_list = _parse_list(methods, STOP_METHODS, "methods")
+    try:
+        layers = parse_layers(prune_layers)
+    except ValueError as e:
+        raise typer.BadParameter(str(e))
+    jobs = [(name, name, layers) for name in method_list]
+    if layer_controls and len(layers) > 1:
+        # per-layer rows: the same scorer restricted to one layer, each with a random-in-layer control
+        for base in ("oneshot_gradient", "random"):
+            if base in method_list:
+                jobs += [(f"{base}@{layer}", base, (layer,)) for layer in layers]
 
     ctx = _setup(seed, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
                  train_corr, noise_std, cal_size, data_dir, device,
-                 sae_recipe=sae_recipe, sae_examples=sae_examples)
+                 sae_recipe=sae_recipe, sae_examples=sae_examples,
+                 severity=color_severity, dataset=dataset)
     device = ctx.device
     score_loader, stop_loader = split_cal_dataset(ctx.cal_set, seed=seed)
-    hidden_dim = ctx.model.hidden.out_features
-    ks = [0] + budget_steps(step_size, max_budget, hidden_dim)
     base_acc = ctx.baseline["overall_acc"]
-    settings = dict(step_size=step_size, max_budget=max_budget, patience=patience, device=device)
 
     summaries, results = [], []
-    for name in method_list:
+    for name, base_name, lys in jobs:
+        settings = dict(step_size=step_size, max_budget=max_budget, patience=patience, device=device, layers=lys)
+        n_units = total_units(ctx.model, lys)
         # 1. Fixed pruning order (best first) for this method, scored on the score half.
         iterative_fixed = None
         scores = None
-        if name == "iterative_gradient":
+        if base_name == "iterative_gradient":
             iterative_fixed = iterative_prune_with_stopping(
                 _fresh_copy(ctx), score_loader, stop_loader, "fixed", **settings)
             order = iterative_fixed["extra"]["pruned_indices"]   # pick order; prefixes = pruned sets
+            n_eligible = n_units
         else:
-            if name == "random":
+            if base_name == "random":
                 gen = torch.Generator().manual_seed(seed + _RANDOM_SEED_OFFSET)
-                scores = torch.rand(hidden_dim, generator=gen)
+                scores = torch.rand(n_units, generator=gen)
             else:
-                scores = SCORERS[name](_fresh_copy(ctx), score_loader, device, sae=ctx.sae)
+                scores = SCORERS[base_name](_fresh_copy(ctx), score_loader, device, sae=ctx.sae,
+                                            rule=sae_rule, layers=lys)
             order = ranking_from_scores(scores)
+            n_eligible = int(torch.isfinite(scores).sum())        # SAE guidance never picks conv units
+        ks = [0] + budget_steps(step_size, max_budget, n_eligible)
 
         # 2. Test sweep over every budget k (reference only: uses test group labels).
         sweep_model = _fresh_copy(ctx)
         sweep = []
         for k in ks:
-            if k == 0:
-                sweep_model.clear_hidden_mask()
-            else:
-                sweep_model.set_hidden_mask(_as_keep(sweep_model, order[:k]))
+            apply_pruned(sweep_model, order[:k], lys)
             m = evaluate_model(sweep_model, ctx.test_loader, device=device, baseline_clean_acc=base_acc)
             sweep.append({"k": k, "overall_acc": m["overall_acc"], "wga": m["wga"],
-                          "group_accs": m["group_accs"], "clean_acc_drop": m["clean_acc_drop"]})
+                          "group_accs": m["group_accs"], "clean_acc_drop": m["clean_acc_drop"],
+                          "pruned_per_layer": describe(sweep_model, order[:k], lys)["pruned_per_layer"]})
         oracle = max(sweep, key=lambda r: r["wga"])
         summaries.append({
             "method": name,
+            "layers": list(lys),
             "order": list(order),
             "test_sweep": sweep,
             "oracle_k": oracle["k"],
@@ -305,7 +352,7 @@ def stop(
 
         # 3. Each stopping rule, judged on the stop half only.
         for rule in rule_list:
-            if name == "iterative_gradient":
+            if base_name == "iterative_gradient":
                 if rule == "fixed":
                     res = iterative_fixed
                 else:
@@ -325,6 +372,9 @@ def stop(
                 "meta": res["meta"],
                 "trajectory": res["extra"]["trajectory"],
                 "pruned_indices": res["extra"]["pruned_indices"],
+                "layers": list(lys),
+                "pruned_per_layer": res["extra"]["pruned_per_layer"],
+                "pruned_units": res["extra"]["pruned_units"],
                 **metrics,
             })
 
@@ -341,7 +391,8 @@ def stop(
         "split_sizes": {"train": len(ctx.train_set), "cal": len(ctx.cal_set),
                         "score": len(score_loader.dataset), "stop": len(stop_loader.dataset),
                         "test": len(ctx.test_set)},
-        "settings": {"rules": rule_list, "methods": method_list, "step_size": step_size,
+        "settings": {"rules": rule_list, "methods": [j[0] for j in jobs], "prune_layers": list(layers),
+                     "layer_controls": layer_controls, "step_size": step_size, "sae_rule": sae_rule,
                      "max_budget": max_budget, "patience": patience, "tol": DEFAULT_TOL},
         "methods": summaries,
         "results": results,
@@ -351,12 +402,13 @@ def stop(
 
     b = ctx.baseline
     typer.echo(f"Unedited: test acc={b['overall_acc']:.3f} wga={b['wga']:.3f}")
-    typer.echo(f"{'method':<19}{'rule':<22}{'k':>4}{'acc':>8}{'wga':>8}   {'oracle k':>8}{'wga':>7}")
+    typer.echo(f"{'method':<26}{'rule':<22}{'k':>4}{'acc':>8}{'wga':>8}  {'units per layer':<26}{'oracle k':>8}{'wga':>7}")
     oracle_by_method = {s["method"]: s for s in summaries}
     for r in results:
         o = oracle_by_method[r["method"]]
-        typer.echo(f"{r['method']:<19}{r['rule']:<22}{r['stopped_k']:>4}{r['overall_acc']:>8.3f}"
-                   f"{r['wga']:>8.3f}   {o['oracle_k']:>8}{o['oracle_wga']:>7.3f}")
+        mix = " ".join(f"{layer}:{n}" for layer, n in r["pruned_per_layer"].items())
+        typer.echo(f"{r['method']:<26}{r['rule']:<22}{r['stopped_k']:>4}{r['overall_acc']:>8.3f}"
+                   f"{r['wga']:>8.3f}  {mix:<26}{o['oracle_k']:>8}{o['oracle_wga']:>7.3f}")
     typer.echo(f"Saved {log_file}")
 
 
@@ -376,9 +428,12 @@ def track2(
     sae_epochs: int = 30,
     sae_recipe: str = "topk_auxk",
     sae_examples: int = 0,
+    sae_rule: str = "attribution",
     train_corr: float = 0.98,
-    noise_std: float = 0.3,
+    noise_std: float = 0.0,
     cal_size: int = 10_000,
+    dataset: str = "colored_mnist",
+    color_severity: int = 4,
     data_dir: str = "./data",
     out_dir: str = "./runs",
     device: str = "auto",
@@ -403,7 +458,8 @@ def track2(
 
     ctx = _setup(seed, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
                  train_corr, noise_std, cal_size, data_dir, device,
-                 sae_recipe=sae_recipe, sae_examples=sae_examples)
+                 sae_recipe=sae_recipe, sae_examples=sae_examples,
+                 severity=color_severity, dataset=dataset)
     device = ctx.device
     score_loader, stop_loader = split_cal_dataset(ctx.cal_set, seed=seed)
     base_acc = ctx.baseline["overall_acc"]
@@ -420,13 +476,14 @@ def track2(
                                   selection="val_wga" if name == "afr" else "label_free")
             elif name == "neurontune":
                 res = run_neurontune(_fresh_copy(ctx), score_loader, stop_loader,
-                                     n_classes=NUM_CLASSES, seed=seed, device=device)
+                                     n_classes=ctx.n_classes, seed=seed, device=device)
             elif name == "dfr":
                 scaler_loader = DataLoader(ctx.train_set, batch_size=512, shuffle=False, num_workers=0)
                 res = run_dfr(_fresh_copy(ctx), score_loader, stop_loader, scaler_loader,
-                              n_classes=NUM_CLASSES, seed=seed, device=device)
+                              n_classes=ctx.n_classes, seed=seed, device=device)
             else:  # leace_oracle
-                res = apply_leace(_fresh_copy(ctx), score_loader, lambda g: g % 2,   # color id = group % 2
+                n_attr = ctx.n_attr
+                res = apply_leace(_fresh_copy(ctx), score_loader, lambda g: g % n_attr,   # attribute = group % n_attr
                                   recalibrate=recalibrate, seed=seed, device=device, concept_name="color")
             metrics = evaluate_model(res["model"], ctx.test_loader, device=device, baseline_clean_acc=base_acc)
             extra = {k: v for k, v in res.get("extra", {}).items() if k != "configs"}
@@ -439,7 +496,8 @@ def track2(
             continue
 
         # 1. Directions from the score half (label-free).
-        D = FINDERS[name](_fresh_copy(ctx), score_loader, device, sae=ctx.sae, max_rank=max_rank, seed=seed)
+        D = FINDERS[name](_fresh_copy(ctx), score_loader, device, sae=ctx.sae, max_rank=max_rank, seed=seed,
+                          rule=sae_rule)
 
         # 2. Test sweep over every rank (reference only: uses test group labels).
         editor = RankEditor(_fresh_copy(ctx), D, score_loader, center=center,
@@ -497,7 +555,7 @@ def track2(
         "split_sizes": {"train": len(ctx.train_set), "cal": len(ctx.cal_set),
                         "score": len(score_loader.dataset), "stop": len(stop_loader.dataset),
                         "test": len(ctx.test_set)},
-        "settings": {"rules": rule_list, "methods": method_list, "max_rank": max_rank,
+        "settings": {"rules": rule_list, "methods": method_list, "max_rank": max_rank, "sae_rule": sae_rule,
                      "center": center, "recalibrate": recalibrate, "patience": patience,
                      "tol": DEFAULT_TOL},
         "methods": summaries,
@@ -527,8 +585,10 @@ def jtt_cmd(
     epochs: int = 20,
     lr: float = 1e-3,
     train_corr: float = 0.98,
-    noise_std: float = 0.3,
+    noise_std: float = 0.0,
     cal_size: int = 10_000,
+    dataset: str = "colored_mnist",
+    color_severity: int = 4,
     data_dir: str = "./data",
     out_dir: str = "./runs",
     device: str = "auto",
@@ -543,14 +603,15 @@ def jtt_cmd(
     """
     set_seed(seed)
     device = pick_device(device)
-    train_set, cal_set, test_set = load_colored_mnist(
-        data_dir, seed, cal_size=cal_size, train_corr=train_corr, noise_std=noise_std)
+    train_set, cal_set, test_set, data_info = _load_data(
+        dataset, seed, data_dir, train_corr, noise_std, cal_size, color_severity)
     _, stop_loader = split_cal_dataset(cal_set, seed=seed)
     test_loader = DataLoader(test_set, batch_size=256, shuffle=False, num_workers=0)
     ts = [int(v) for v in t_grid.split(",") if v.strip()]
     ups = [int(v) for v in up_weights.split(",") if v.strip()]
 
-    res = run_jtt(lambda: ShortcutCNN(num_classes=NUM_CLASSES), train_set, stop_loader,
+    n_classes = data_info["n_classes"]
+    res = run_jtt(lambda: ShortcutCNN(num_classes=n_classes), train_set, stop_loader,
                   t_grid=ts, up_weights=ups, epochs=epochs, lr=lr, seed=seed, device=device)
     metrics = evaluate_model(res["model"], test_loader, device=device)
 
@@ -560,9 +621,7 @@ def jtt_cmd(
         "seed": seed,
         "device": device,
         "env": environment_info(device),
-        "data": {"label": "digit < 5", "train_corr": train_corr, "test_corr": 0.10,
-                 "noise_std": noise_std, "cal_size": cal_size,
-                 "fingerprint": data_fingerprint(train_set, cal_set, test_set)},
+        "data": data_info,
         "settings": {"t_grid": ts, "up_weights": ups, "epochs": epochs, "lr": lr},
         "results": [{"method": "jtt", "family": "all_tracks_reference",
                      "supervision": "group_labels_reference", "rule": "group_labeled_wga",
@@ -599,6 +658,9 @@ def sweep(
     skip_existing: bool = True,
     data_dir: str = "./data",
     sae_recipe: str = "topk_auxk",
+    sae_rule: str = "attribution",
+    dataset: str = "colored_mnist",
+    color_severity: int = 4,
 ) -> None:
     """Run several commands over several seeds in one process (any OS; no shell loop needed).
 
@@ -621,12 +683,14 @@ def sweep(
                 continue
             typer.echo(f"[sweep] {cmd} seed {seed} -> {folder}")
             if cmd == "stop":
-                stop(seed=seed, out_dir=str(folder), device=device, data_dir=data_dir, sae_recipe=sae_recipe)
+                stop(seed=seed, out_dir=str(folder), device=device, data_dir=data_dir, sae_recipe=sae_recipe,
+                     sae_rule=sae_rule, dataset=dataset, color_severity=color_severity)
             elif cmd == "track2":
                 track2(seed=seed, recalibrate=recalibrate, out_dir=str(folder), device=device, data_dir=data_dir,
-                       sae_recipe=sae_recipe)
+                       sae_recipe=sae_recipe, sae_rule=sae_rule, dataset=dataset, color_severity=color_severity)
             else:
-                jtt_cmd(seed=seed, out_dir=str(folder), device=device, data_dir=data_dir)
+                jtt_cmd(seed=seed, out_dir=str(folder), device=device, data_dir=data_dir, dataset=dataset,
+                        color_severity=color_severity)
     typer.echo(f"[sweep] done. Summarize with: python -m sae_debias.phase1.cli summarize --runs-dir {out_dir}")
 
 
