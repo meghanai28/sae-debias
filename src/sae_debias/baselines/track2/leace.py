@@ -1,0 +1,67 @@
+"""LEACE (Belrose et al., NeurIPS 2023): least-squares concept erasure. Track 2 ORACLE reference.
+
+Uses the official implementation, EleutherAI's `concept-erasure` package
+(`LeaceFitter` with its defaults: method="leace", affine=True, constrain_cov_trace=True,
+shrinkage=True, svd_tol=0.01). It needs concept labels (here: color), so it is a
+concept-labeled oracle, never a label-free method.
+
+The eraser x -> x - L R (x - mu) is folded into the classifier (W <- W A, b <- b + W c
+with A = I - L R, c = L R mu), like the Track 2 projections.
+
+Fit data: the score half of cal. With balance_groups=True (default) the eraser is fit
+on an official-DFR-style group-balanced subsample: on the raw score half, color agrees
+with the label 98% of the time, so erasing color there also erases label information
+and over-corrects (color-matching groups collapse on test).
+"""
+
+from __future__ import annotations
+
+from typing import Callable, Tuple, Union
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from concept_erasure import LeaceFitter
+from torch import nn
+
+from sae_debias.baselines._head import balanced_group_indices, collect_features
+from sae_debias.core.interfaces import MethodResult, make_result
+from sae_debias.track2.projection import fold_affine_edit, refit_bias
+
+
+def leace_edit(acts: torch.Tensor, z: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Official LEACE eraser as an affine edit (A, c): x -> A x + c."""
+    X = acts.to(torch.float64)
+    Z = F.one_hot(z.long()).to(torch.float64)
+    eraser = LeaceFitter.fit(X, Z).eraser
+    LR = eraser.proj_left @ eraser.proj_right
+    A = torch.eye(X.shape[1], dtype=torch.float64) - LR
+    c = LR @ eraser.bias if eraser.bias is not None else torch.zeros(X.shape[1], dtype=torch.float64)
+    return A.to(torch.float32), c.to(torch.float32)
+
+
+def apply_leace(model: nn.Module, fit_loader, concept_fn: Callable[[torch.Tensor], torch.Tensor], *,
+                recalibrate: bool = False, balance_groups: bool = True, seed: int = 0,
+                device: Union[str, torch.device] = "cpu", concept_name: str = "concept") -> MethodResult:
+    """`concept_fn(group_ids) -> concept labels` (e.g. color = group % 2)."""
+    model = model.to(device)
+    acts, y, g, _ = collect_features(model, fit_loader, device)
+    idx = (torch.as_tensor(balanced_group_indices(g.numpy(), np.random.RandomState(seed)))
+           if balance_groups else torch.arange(len(g)))
+    A, c = leace_edit(acts[idx], concept_fn(g[idx]))
+    fold_affine_edit(model, A, c)
+    if recalibrate:
+        refit_bias(model, acts, y)   # classifier weights already contain the edit (W A)
+    return make_result(
+        model, 1,
+        method_name=f"leace_{concept_name}",
+        kind="concept_oracle",
+        uses_group_labels=False,
+        uses_concept_labels=True,
+        modifies_backbone=False,
+        refits_head=recalibrate,
+        notes=(f"LEACE (official concept-erasure LeaceFitter) erasing '{concept_name}' "
+               f"(concept labels from group ids{', fit on a group-balanced subsample' if balance_groups else ''}); "
+               "oracle reference only"),
+        extra={"recalibrate": recalibrate, "balance_groups": balance_groups, "n_fit": int(len(idx))},
+    )

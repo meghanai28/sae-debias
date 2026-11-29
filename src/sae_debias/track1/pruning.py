@@ -14,7 +14,7 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from sae_debias.interfaces import make_result
+from sae_debias.core.interfaces import make_result
 
 
 def _as_keep(model: nn.Module, pruned_indices: list[int]) -> torch.Tensor:

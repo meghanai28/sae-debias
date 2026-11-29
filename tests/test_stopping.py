@@ -5,15 +5,17 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from sae_debias.model import ShortcutCNN
-from sae_debias.stopping import (
+from sae_debias.core.stopping import (
     DEFAULT_TOL,
     cal_metrics,
     check_stopping_rule,
+    split_cal_dataset,
+)
+from sae_debias.models.cnn import ShortcutCNN
+from sae_debias.track1.stopping import (
     iterative_prune_with_stopping,
     prune_along_ranking,
     ranking_from_scores,
-    split_cal_dataset,
 )
 
 

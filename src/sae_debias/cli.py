@@ -7,8 +7,9 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 import typer
 
-from sae_debias.eval import evaluate_model
-from sae_debias.protocol import set_seed
+from sae_debias.core.device import pick_device
+from sae_debias.core.eval import evaluate_model
+from sae_debias.core.protocol import set_seed
 
 # Create the main Typer CLI application.
 app = typer.Typer(help="CLI for sae-debias experiments.")
@@ -21,16 +22,18 @@ def info() -> None:
 
 @app.command("smoke-test")
 def smoke_test(
-    out_dir: str = "/content/drive/MyDrive/sae-debias-runs",
+    out_dir: str = "./runs/phase0",
     seed: int = 0,
+    device: str = "auto",
 ) -> None:
     """Run a fast end-to-end check of `evaluate_model()` and JSONL log writing.
 
-    Uses synthetic 4-group data so you can confirm your Colab environment, package
-    installation, and Google Drive output path work before starting Phase 1.
+    Uses synthetic 4-group data so you can confirm your environment and package
+    installation work before starting Phase 1. On Colab with Drive mounted, pass
+    `--out-dir /content/drive/MyDrive/sae-debias-runs` to check the Drive path too.
     """
     set_seed(seed)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = pick_device(device)
 
     # Tiny dummy linear model and synthetic `(x, y, g)` batches for fast verification.
     model = nn.Linear(16, 2).to(device)

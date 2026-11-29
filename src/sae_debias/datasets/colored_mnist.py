@@ -102,3 +102,19 @@ def load_colored_mnist(
     cal = Subset(full_train, perm[:cal_size])
     train = Subset(full_train, perm[cal_size:])
     return train, cal, test
+
+
+def data_fingerprint(train: Subset, cal: Subset, test: ColoredMNIST) -> str:
+    """Short hash of the images, labels, groups and train/cal split. Logged with every run so
+    results from different machines can be checked to use identical data (`summarize` warns)."""
+    import hashlib
+
+    import numpy as np
+
+    full = train.dataset
+    m = hashlib.sha256()
+    for arr in (full.images, full.labels, full.groups, test.images, test.labels, test.groups):
+        m.update(np.ascontiguousarray(arr.numpy()).tobytes())
+    m.update(np.asarray(train.indices, dtype=np.int64).tobytes())
+    m.update(np.asarray(cal.indices, dtype=np.int64).tobytes())
+    return m.hexdigest()[:16]

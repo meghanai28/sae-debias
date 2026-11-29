@@ -9,12 +9,19 @@ SEEDS: list[int] = [0, 1, 2, 3, 4, 5, 6, 7]
 
 
 def set_seed(seed: int) -> None:
-    """Seed Python, NumPy, and PyTorch RNGs for a single run."""
+    """Seed Python, NumPy, and PyTorch RNGs for a single run.
+
+    On CUDA also makes cuDNN deterministic, so two commands with the same seed train the
+    same model (e.g. the ERM model shared by `stop` and `track2`). No effect on MPS/CPU,
+    which are already run-to-run deterministic here.
+    """
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
 
 
 def paired_bootstrap_ci(
