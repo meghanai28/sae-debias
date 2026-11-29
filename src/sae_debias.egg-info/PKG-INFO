@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: sae-debias
+Version: 0.1.0
+Summary: Shared evaluation harness and 2x2 debiasing/pruning/projection codebase
+Requires-Python: >=3.10
+Requires-Dist: torch>=2.1
+Requires-Dist: torchvision>=0.16
+Requires-Dist: numpy>=1.24
+Requires-Dist: typer>=0.9
