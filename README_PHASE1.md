@@ -41,7 +41,7 @@ Colored MNIST:
 - Test label/color correlation: 10%
 - Colors: binary red/blue, assigned from digit parity
 - Dataset group ID: `2 * (digit % 2) + color_id`
-- Group labels are never passed to pruning methods; they are used only by `evaluate_model`.
+- Calibration batches include group IDs. Pruning scores use no group information.
 
 Top-k SAE:
 
@@ -59,7 +59,7 @@ Top-k SAE:
 
 Track 1 methods:
 
-- SAE-guided deletion: rank hidden neurons by the SAE decoder projection.
+- SAE-guided deletion: mask the highest-scoring hidden neurons and log their IDs in score order under `extra.pruned_indices`. The original checked-in SAE runs sorted by neuron ID before selecting the budget and need to be rerun for comparisons.
 - One-shot mistake-gradient: rank `|h * dh/dL_mistake|` summed over misclassified calibration examples.
 - Iterative mistake-gradient: recompute rankings after each 4-neuron step.
 - Magnitude L2: prune lowest combined incoming and classifier-outgoing neuron L2 magnitude.
@@ -67,4 +67,4 @@ Track 1 methods:
 
 Budgets: 8, 16, 32, 64 hidden neurons (copy these settings for shared comparisons).
 
-Metrics: overall accuracy, worst-group accuracy, per-group accuracy, and clean accuracy drop.
+Metrics include overall accuracy, worst-group accuracy, and per-group accuracy. In this runner, `clean_acc_drop` measures the change in overall accuracy on the shifted colored test set (baseline minus edited accuracy).

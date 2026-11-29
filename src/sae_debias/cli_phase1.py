@@ -84,8 +84,11 @@ def run(
         result = edit(candidate)
         metrics = evaluate_model(candidate, test_loader, device=device,
                                  baseline_clean_acc=baseline["overall_acc"])
-        records.append({"method": name, "budget": budget, "seed": seed,
-                        "meta": result["meta"], **metrics})
+        record = {"method": name, "budget": budget, "seed": seed,
+                  "meta": result["meta"], **metrics}
+        if "extra" in result:
+            record["extra"] = result["extra"]
+        records.append(record)
 
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)

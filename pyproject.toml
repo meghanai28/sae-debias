@@ -19,7 +19,7 @@ dependencies = [
 [project.scripts]
 # Exposes the Phase 0 and Track 1 command-line applications.
 sae-debias = "sae_debias.cli:app"
-sae-debias-track1 = "sae_de_bias.cli_phase1:app"
+sae-debias-track1 = "sae_debias.cli_phase1:app"
 
 [tool.setuptools.packages.find]
 # Tells setuptools that our importable package lives inside `src/` (the `src` layout prevents accidental local-folder imports).

@@ -1,3 +1,3 @@
 [console_scripts]
-sae-debias = sae_de_bias.cli:app
-sae-debias-track1 = sae_de_bias.cli_phase1:app
+sae-debias = sae_debias.cli:app
+sae-debias-track1 = sae_debias.cli_phase1:app

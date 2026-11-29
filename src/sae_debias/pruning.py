@@ -1,12 +1,10 @@
 """Track 1 neuron pruning methods.
 
-Group labels are never passed to these functions. Mistake sets are derived
+Group labels are unused for scoring. Mistake sets are derived
 from calibration predictions and are the only supervision used for pruning.
 """
 
 from __future__ import annotations
-
-from typing import Iterable
 
 import torch
 from torch import nn
@@ -14,13 +12,9 @@ from torch import nn
 from sae_debias.interfaces import make_result
 
 
-def _as_keep(model: nn.Module, indices: Iterable[int], budget: int) -> torch.Tensor:
-    hidden_dim = model.hidden.out_features
-    indices = torch.as_tensor(list(indices), dtype=torch.long)
-    indices = indices.unique()
-    prune = indices[: min(budget, hidden_dim)]
-    keep = torch.ones(hidden_dim, dtype=torch.bool)
-    keep[prune] = False
+def _as_keep(model: nn.Module, pruned_indices: list[int]) -> torch.Tensor:
+    keep = torch.ones(model.hidden.out_features, dtype=torch.bool)
+    keep[pruned_indices] = False
     return torch.nonzero(keep).flatten()
 
 
@@ -39,10 +33,12 @@ def sae_guided_pruning(model, cal_loader, budget, sae, device="cpu", **kwargs):
         decoder = sae.decoder.weight.detach()  # [hidden neurons, SAE latents]
         neuron_scores = (decoder * diff.unsqueeze(0)).abs().sum(1).cpu()
 
-    keep = _as_keep(model, torch.argsort(neuron_scores, descending=True).tolist(), budget)
+    indices = torch.argsort(neuron_scores, descending=True)[:budget].tolist()
+    keep = _as_keep(model, indices)
     model.set_hidden_mask(keep)
-    return make_result(model, int(budget), method_name="topk_sae_guided", kind="track1_pruning",
+    return make_result(model, len(indices), method_name="topk_sae_guided", kind="track1_pruning",
                        uses_group_labels=False, modifies_backbone=True,
+                       extra={"pruned_indices": indices},
                        notes="Top-k SAE mistake-vs-correct feature contrast mapped through decoder to hidden neurons")
 
 
@@ -84,7 +80,7 @@ def mistake_gradient_pruning(model, cal_loader, budget, device="cpu", iterative=
     else:
         scores = mistake_gradient_scores(model, cal_loader, device)
         indices = torch.argsort(scores, descending=True).tolist()[:budget]
-        keep = _as_keep(model, indices, budget)
+        keep = _as_keep(model, indices)
         model.set_hidden_mask(keep)
         extra = indices
 
@@ -118,7 +114,7 @@ def magnitude_pruning(model, cal_loader, budget, device="cpu", **kwargs):
     outgoing = model.classifier.weight.detach().norm(p=2, dim=0).cpu()
     scores = incoming + outgoing
     indices = torch.argsort(scores, descending=False).tolist()[:budget]
-    keep = _as_keep(model, indices, budget)
+    keep = _as_keep(model, indices)
     model.set_hidden_mask(keep)
     return make_result(model, int(budget), method_name="magnitude_l2", kind="track1_pruning",
                        uses_group_labels=False, modifies_backbone=True,
@@ -146,7 +142,7 @@ def dcwp_pruning(model, cal_loader, budget, device="cpu", **kwargs):
             covariance += (h.detach() - h.detach().mean(0)).pow(2).sum(0)
             covariance += grad.pow(2).sum(0)
     indices = torch.argsort(covariance.detach().cpu(), descending=True).tolist()[:budget]
-    keep = _as_keep(model, indices, budget)
+    keep = _as_keep(model, indices)
     model.set_hidden_mask(keep)
     model.eval()
     return make_result(model, int(budget), method_name="dcwp", kind="track1_pruning",

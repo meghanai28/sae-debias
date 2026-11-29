@@ -16,3 +16,4 @@ src/sae_debias.egg-info/dependency_links.txt
 src/sae_debias.egg-info/entry_points.txt
 src/sae_debias.egg-info/requires.txt
 src/sae_debias.egg-info/top_level.txt
+tests/test_sae_pruning.py
