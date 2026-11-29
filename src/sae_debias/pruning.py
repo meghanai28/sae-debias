@@ -48,8 +48,15 @@ def collect_calibration(model, loader, device):
 # Scorers (higher = prune first)
 # --------------------------------------------------------------------------
 
-def sae_neuron_scores(model, cal_loader, device="cpu", *, sae, **kwargs):
-    """SAE mistake-vs-correct code contrast, mapped through the decoder to hidden neurons."""
+def sae_neuron_scores(model, cal_loader, device="cpu", *, sae, signed=True, **kwargs):
+    """SAE mistake-vs-correct code contrast, mapped through the decoder to hidden neurons.
+
+    signed=True (default): keep only features MORE active on mistakes than on
+    correct examples, and score each neuron by how much those features add to
+    its activation (decoder weights keep their sign).
+    signed=False: legacy |decoder * diff| score (ablation only; it also ranks
+    features that are LESS active on mistakes, i.e. ones that help).
+    """
     model.eval()
     activations, mistakes, _ = collect_calibration(model, cal_loader, device)
     with torch.no_grad():
@@ -62,12 +69,22 @@ def sae_neuron_scores(model, cal_loader, device="cpu", *, sae, **kwargs):
         else:
             diff = z[~mistake_mask].mean(0)
         decoder = sae.decoder.weight.detach()  # [hidden neurons, SAE latents]
-        neuron_scores = (decoder * diff.unsqueeze(0)).abs().sum(1).cpu()
+        if signed:
+            neuron_scores = (decoder * diff.clamp(min=0).unsqueeze(0)).sum(1).cpu()
+        else:
+            neuron_scores = (decoder * diff.unsqueeze(0)).abs().sum(1).cpu()
     return neuron_scores
 
 
-def mistake_gradient_scores(model, cal_loader, device="cpu", **kwargs):
-    """|h * dL_mistake/dh| summed over misclassified calibration examples."""
+def mistake_gradient_scores(model, cal_loader, device="cpu", signed=True, **kwargs):
+    """First-order effect of zeroing each hidden neuron on mistake loss.
+
+    Zeroing neuron i changes the summed mistake loss by about -h_i * dL/dh_i,
+    so signed=True (default) scores sum(h * dL/dh): large POSITIVE = pruning
+    lowers loss on mistakes; negative = the neuron supports the right label.
+    signed=False: legacy |h * dL/dh| score (ablation only; it also prunes
+    neurons that support the right label).
+    """
     model.train()
     criterion = nn.CrossEntropyLoss(reduction="sum")
     scores = torch.zeros(model.hidden.out_features, device=device)
@@ -80,7 +97,8 @@ def mistake_gradient_scores(model, cal_loader, device="cpu", **kwargs):
         if mistakes.any():
             loss = criterion(logits[mistakes], y[mistakes])
             grad = torch.autograd.grad(loss, h, retain_graph=False)[0]
-            scores += (h.detach() * grad).abs().sum(0)
+            contrib = h.detach() * grad
+            scores += (contrib if signed else contrib.abs()).sum(0)
     model.eval()
     return scores.detach().cpu()
 
@@ -115,16 +133,18 @@ def dcwp_scores(model, cal_loader, device="cpu", **kwargs):
 # Pruning wrappers (shared (model, cal_loader, budget) interface)
 # --------------------------------------------------------------------------
 
-def sae_guided_pruning(model, cal_loader, budget, sae, device="cpu", **kwargs):
-    scores = sae_neuron_scores(model, cal_loader, device, sae=sae)
+def sae_guided_pruning(model, cal_loader, budget, sae, device="cpu", signed=True, **kwargs):
+    scores = sae_neuron_scores(model, cal_loader, device, sae=sae, signed=signed)
     indices = _prune_top(model, scores, budget)
     return make_result(model, len(indices), method_name="topk_sae_guided", kind="track1_pruning",
                        uses_group_labels=False, modifies_backbone=True,
                        extra={"pruned_indices": indices},
-                       notes="Top-k SAE mistake-vs-correct feature contrast mapped through decoder to hidden neurons")
+                       notes=("Top-k SAE mistake-vs-correct feature contrast mapped through decoder to hidden neurons"
+                              f" ({'signed: mistake-overactive features only' if signed else 'legacy abs'})"))
 
 
-def mistake_gradient_pruning(model, cal_loader, budget, device="cpu", iterative=False, step_size=4, **kwargs):
+def mistake_gradient_pruning(model, cal_loader, budget, device="cpu", iterative=False, step_size=4,
+                             signed=True, **kwargs):
     model = model.to(device)
     model.eval()
     if iterative:
@@ -132,8 +152,8 @@ def mistake_gradient_pruning(model, cal_loader, budget, device="cpu", iterative=
         extra = []
         while remaining > 0:
             step = min(step_size, remaining)
-            scores = mistake_gradient_scores(model, cal_loader, device)
-            available = torch.ones(model.hidden.out_features, dtype=torch.bool)
+            scores = mistake_gradient_scores(model, cal_loader, device, signed=signed)
+            available =torch.ones(model.hidden.out_features, dtype=torch.bool)
             if model.hidden_mask is not None:
                 available = model.hidden_mask.detach().cpu().bool().clone()
             available_indices = torch.nonzero(available).flatten()
@@ -146,7 +166,7 @@ def mistake_gradient_pruning(model, cal_loader, budget, device="cpu", iterative=
             extra.append(indices)
             remaining -= step
     else:
-        scores = mistake_gradient_scores(model, cal_loader, device)
+        scores = mistake_gradient_scores(model, cal_loader, device, signed=signed)
         extra = _prune_top(model, scores, budget)
 
     name = "iterative_mistake_gradient" if iterative else "oneshot_mistake_gradient"

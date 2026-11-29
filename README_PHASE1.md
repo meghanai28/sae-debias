@@ -72,12 +72,12 @@ Top-k SAE:
 - Weight decay: `1e-6`
 - Batch size: 512
 - Epochs: 30
-- SAE neuron ranking: contrast mean SAE codes on mistake vs. correct calibration examples, then project feature contrast through the decoder to hidden neurons.
+- SAE neuron ranking: contrast mean SAE codes on mistake vs. correct calibration examples, keep only features that are MORE active on mistakes (`diff.clamp(min=0)`), and score each hidden neuron by how much those features add to it through the (signed) decoder. `signed=False` reproduces the legacy `|decoder * diff|` score for ablations.
 
 Track 1 methods:
 
 - SAE-guided deletion: mask the highest-scoring hidden neurons and log their IDs in score order under `extra.pruned_indices`.
-- One-shot mistake-gradient: rank `|h * dh/dL_mistake|` summed over misclassified calibration examples.
+- One-shot mistake-gradient: rank the signed first-order effect `sum(h * dL_mistake/dh)` over misclassified calibration examples. Zeroing neuron i changes mistake loss by about `-h_i * dL/dh_i`, so large positive scores are neurons whose removal lowers mistake loss. `signed=False` reproduces the legacy `|h * dL/dh|` score for ablations.
 - Iterative mistake-gradient: recompute rankings after each 4-neuron step.
 - Magnitude L2: prune lowest combined incoming and classifier-outgoing neuron L2 magnitude.
 - DCWP: currently an explicit placeholder in `pruning.py`; replace it with the team's canonical Park et al. implementation before a final reported comparison.
