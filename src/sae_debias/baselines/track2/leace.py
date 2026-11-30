@@ -46,13 +46,29 @@ def leace_edit_matrix(acts: torch.Tensor, Z: torch.Tensor) -> Tuple[torch.Tensor
     return A.to(torch.float32), c.to(torch.float32)
 
 
+def residualize_by_class(Z: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+    """Z minus its per-class mean (each column centered within each class)."""
+    Z = Z.clone()
+    for c in y.unique():
+        m = y == c
+        Z[m] -= Z[m].mean(0)
+    return Z
+
+
 def apply_leace(model: nn.Module, fit_loader, concept_fn: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
-                *, concept_matrix: Optional[torch.Tensor] = None,
+                *, concept_matrix: Optional[torch.Tensor] = None, residualize_on_labels: bool = False,
                 recalibrate: bool = False, balance_groups: bool = True, seed: int = 0,
                 device: Union[str, torch.device] = "cpu", concept_name: str = "concept") -> MethodResult:
     """Give EITHER `concept_fn(group_ids) -> concept labels` (e.g. color = group % 10), OR
     `concept_matrix` [n, d]: one row per example of `fit_loader`, in loader order (Phase 2 uses
-    one one-hot block per cue type; examples without that cue get zeros in its block)."""
+    one one-hot block per cue type; examples without that cue get zeros in its block).
+
+    `residualize_on_labels=True` (concept_matrix only): subtract each concept column's mean within
+    each CLASS before fitting, so LEACE erases only the concept information that the class label
+    does not already explain (class-conditional erasure). This is the alternative to group
+    balancing when the concept agrees with the label most of the time: Phase 2's group-balanced
+    subsample keeps ~1 image per (digit, cue value) cell (about 60 images), far too few to fit an
+    eraser, while residualizing lets the eraser fit on the whole fit set."""
     if (concept_fn is None) == (concept_matrix is None):
         raise ValueError("give exactly one of concept_fn or concept_matrix")
     model = model.to(device)
@@ -61,9 +77,14 @@ def apply_leace(model: nn.Module, fit_loader, concept_fn: Optional[Callable[[tor
         raise ValueError(f"concept_matrix has {len(concept_matrix)} rows, fit_loader has {len(g)} examples")
     idx = (torch.as_tensor(balanced_group_indices(g.numpy(), np.random.RandomState(seed)))
            if balance_groups else torch.arange(len(g)))
+    if residualize_on_labels and concept_matrix is None:
+        raise ValueError("residualize_on_labels needs concept_matrix")
     if concept_matrix is not None:
-        Z = concept_matrix[idx]
+        Z = concept_matrix[idx].to(torch.float64)
         Z = Z[:, Z.sum(0) > 0]          # drop all-zero columns (concepts absent from the fit subset)
+        if residualize_on_labels:
+            Z = residualize_by_class(Z, y[idx])
+            Z = Z[:, Z.abs().sum(0) > 1e-9]   # columns fully explained by the class carry nothing
         A, c = leace_edit_matrix(acts[idx], Z)
     else:
         A, c = leace_edit(acts[idx], concept_fn(g[idx]))
@@ -81,5 +102,6 @@ def apply_leace(model: nn.Module, fit_loader, concept_fn: Optional[Callable[[tor
         notes=(f"LEACE (official concept-erasure LeaceFitter) erasing '{concept_name}' "
                f"(concept labels from group ids{', fit on a group-balanced subsample' if balance_groups else ''}); "
                "oracle reference only"),
-        extra={"recalibrate": recalibrate, "balance_groups": balance_groups, "n_fit": int(len(idx))},
+        extra={"recalibrate": recalibrate, "balance_groups": balance_groups,
+               "residualize_on_labels": residualize_on_labels, "n_fit": int(len(idx))},
     )

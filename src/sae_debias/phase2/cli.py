@@ -402,7 +402,7 @@ def cue_concept_matrix(info: dict, cues=None) -> torch.Tensor:
     return Z
 
 
-def _track2_one_seed(*, seed, rule_list, method_list, max_rank, center, recalibrate, patience, leace_per_cue,
+def _track2_one_seed(*, seed, rule_list, method_list, max_rank, center, recalibrate, patience, leace_per_cue, tag,
                      num_cues, train_corr, severity, noise_std, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
                      sae_recipe, sae_rule, data_dir, out_dir, device) -> Path:
     model, erm_report, (train_set, cal_set, test_set) = load_or_train_erm(
@@ -450,7 +450,11 @@ def _track2_one_seed(*, seed, rule_list, method_list, max_rank, center, recalibr
                               seed=seed, device=device)
             else:  # leace_oracle (all cue types jointly) or leace@<cue> (one cue type)
                 cues = None if name == "leace_oracle" else [name.split("@", 1)[1]]
+                # Whole score half, cue labels residualized on the digit (class-conditional erasure).
+                # Group balancing (Phase 1's recipe) keeps only ~60 images here: the rarest
+                # (digit, cue value) cells hold ~1 image, too few to fit a 50-column eraser.
                 res = apply_leace(fresh(), score_loader, concept_matrix=cue_concept_matrix(score_info, cues),
+                                  residualize_on_labels=True, balance_groups=False,
                                   recalibrate=recalibrate, seed=seed, device=device,
                                   concept_name="all_cues" if cues is None else cues[0])
             extra = {k: v for k, v in res.get("extra", {}).items() if k != "configs"}
@@ -493,9 +497,9 @@ def _track2_one_seed(*, seed, rule_list, method_list, max_rank, center, recalibr
 
     folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std) / "track2"
     folder.mkdir(parents=True, exist_ok=True)
-    suffix = ("_center" if center else "") + ("_recal" if recalibrate else "")
+    suffix = _track2_suffix(center, recalibrate, tag)
     record = {
-        "phase": 2, "seed": seed, "device": device, "env": environment_info(device),
+        "phase": 2, "seed": seed, "tag": tag, "device": device, "env": environment_info(device),
         "baseline": baseline, "baseline_cues": cue_readout(test_info, baseline["per_example_correct"]),
         "erm": erm_report,
         "sae_info": {"latent_dim": sae_latent_dim, "k": sae_k, "epochs": sae_epochs, "lr": 1e-3,
@@ -535,6 +539,10 @@ def _track2_one_seed(*, seed, rule_list, method_list, max_rank, center, recalibr
     return log_file
 
 
+def _track2_suffix(center: bool, recalibrate: bool, tag: str) -> str:
+    return ("_center" if center else "") + ("_recal" if recalibrate else "") + (f"_{tag}" if tag else "")
+
+
 @app.command("track2")
 def track2(
     seeds: str = typer.Option("0", help="'0', '0,2' or '0-7'"),
@@ -561,6 +569,8 @@ def track2(
     out_dir: str = "./runs",
     device: str = "auto",
     skip_existing: bool = True,
+    tag: str = typer.Option("", help="added to the log name (track2_seed0_recal_<tag>.json), e.g. to rerun "
+                                     "a subset of --methods without overwriting the full run"),
 ) -> None:
     """Track 2 on Multi-Shortcut MNIST: direction projection (sae, mistake_pca, mean_diff, random) x
     every stopping rule, plus the Track 2 baselines, with the per-cue readout at every rank.
@@ -569,7 +579,7 @@ def track2(
     rule_list = _parse_list(rules, RULES, "rules")
     method_list = _parse_list(methods, TRACK2_ALL, "methods")
     device = pick_device(device)
-    suffix = ("_center" if center else "") + ("_recal" if recalibrate else "")
+    suffix = _track2_suffix(center, recalibrate, tag)
     for seed in _parse_seeds(seeds):
         target = (run_dir(out_dir, num_cues, train_corr, color_severity, noise_std) / "track2"
                   / f"track2_seed{seed}{suffix}.json")
@@ -578,7 +588,7 @@ def track2(
             continue
         _track2_one_seed(seed=seed, rule_list=rule_list, method_list=method_list, max_rank=max_rank,
                          center=center, recalibrate=recalibrate, patience=patience, leace_per_cue=leace_per_cue,
-                         num_cues=num_cues, train_corr=train_corr, severity=color_severity, noise_std=noise_std,
+                         tag=tag, num_cues=num_cues, train_corr=train_corr, severity=color_severity, noise_std=noise_std,
                          epochs=epochs, lr=lr, sae_latent_dim=sae_latent_dim, sae_k=sae_k, sae_epochs=sae_epochs,
                          sae_recipe=sae_recipe, sae_rule=sae_rule, data_dir=data_dir, out_dir=out_dir,
                          device=device)

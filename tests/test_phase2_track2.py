@@ -14,7 +14,7 @@ import torch
 from typer.testing import CliRunner
 
 import sae_debias.phase2.cli as p2
-from sae_debias.baselines.track2.leace import leace_edit_matrix
+from sae_debias.baselines.track2.leace import leace_edit_matrix, residualize_by_class
 from sae_debias.datasets import multicue_mnist as mc
 
 
@@ -69,6 +69,31 @@ def test_leace_matrix_erases_linear_info():
     assert cov.abs().max() < 1e-3
 
 
+# 2b. Class-conditional LEACE (residualized on the label) removes the within-class cue information
+#     and keeps the label decodable when the cue agrees with the label 98% of the time.
+def test_residualized_leace_keeps_label():
+    g = torch.Generator().manual_seed(0)
+    n, d = 5000, 32
+    y = torch.randint(0, 10, (n,), generator=g)
+    cue = torch.where(torch.rand(n, generator=g) < 0.98, y, torch.randint(0, 10, (n,), generator=g))
+    Y, Z = torch.nn.functional.one_hot(y, 10).double(), torch.nn.functional.one_hot(cue, 10).double()
+    X = (Y @ torch.randn(10, d, generator=g, dtype=torch.float64) * 2
+         + Z @ torch.randn(10, d, generator=g, dtype=torch.float64) * 2
+         + torch.randn(n, d, generator=g, dtype=torch.float64))
+
+    def label_acc(Xe):
+        Xb = torch.cat([Xe, torch.ones(n, 1, dtype=Xe.dtype)], 1)
+        W = torch.linalg.lstsq(Xb, Y).solution
+        return ((Xb @ W).argmax(1) == y).double().mean().item()
+
+    Zr = residualize_by_class(Z, y)
+    A_res, c_res = leace_edit_matrix(X, Zr)
+    X_res = X @ A_res.T.double() + c_res.double()
+    assert label_acc(X_res) > 0.95                                        # class-conditional keeps it
+    cov = (X_res - X_res.mean(0)).T @ (Zr - Zr.mean(0)) / n               # within-class cue info gone
+    assert cov.abs().max() < 1e-3
+
+
 # 3. track2 runs every method and baseline, logs the per-cue readout, and skips finished seeds.
 def test_track2_end_to_end(workdir):
     out = _run(workdir, "track2", "--seeds", "0", "--max-rank", "2", *TINY)
@@ -85,6 +110,18 @@ def test_track2_end_to_end(workdir):
     assert all("cue_gaps" in row for s in sweeps for row in s["test_sweep"])
     assert rec["erm"]["data_fingerprint"] == rec["data"]["fingerprint"]   # reused the cached ERM data
     assert "skipping" in _run(workdir, "track2", "--seeds", "0", "--max-rank", "2", *TINY)
+    leace = [s for s in rec["methods"] if s["method"].startswith("leace")]
+    assert all(s["n_fit"] == rec["split_sizes"]["score"] and s["residualize_on_labels"] for s in leace)
+
+
+# 3b. --tag writes a separate log, so rerunning a subset never overwrites the full run.
+def test_track2_tag(workdir):
+    _run(workdir, "track2", "--seeds", "0", "--methods", "leace_oracle", "--tag", "leacefix", *TINY)
+    tagged = next((workdir / "runs").rglob("track2/track2_seed0_recal_leacefix.json"))
+    rec = json.loads(tagged.read_text())
+    assert {r["method"] for r in rec["results"]} == {"leace_oracle"} | {f"leace@{c}" for c in mc.CUE_NAMES}
+    full = json.loads(next((workdir / "runs").rglob("track2/track2_seed0_recal.json")).read_text())
+    assert "sae" in {r["method"] for r in full["results"]}                # full run untouched
 
 
 # 4. JTT runs with the per-cue readout.
