@@ -15,6 +15,7 @@ import torch
 from torch import nn
 
 from sae_debias.models.cnn import hidden_activations
+from sae_debias.models.sae import sae_feature_attribution
 
 
 def _unit_rows(D: torch.Tensor) -> torch.Tensor:
@@ -47,24 +48,32 @@ def mistake_pca_directions(model: nn.Module, cal_loader, device="cpu", *, max_ra
 
 
 def sae_directions(model: nn.Module, cal_loader, device="cpu", *, sae, max_rank: int = 8,
-                   **kwargs) -> torch.Tensor:
-    """Decoder directions of SAE features that fire MORE on mistakes than on correct examples.
+                   rule: str = "attribution", **kwargs) -> torch.Tensor:
+    """Unit decoder directions of the SAE features most responsible for calibration mistakes.
 
-    Features are ranked by (mean code on mistakes - mean code on correct); only
-    positive contrasts are kept. Each row is that feature's unit decoder vector.
+    rule="attribution" (default): rank features by attribution on mistakes (activation x gradient,
+    Marks et al. 2024; models.sae.sae_feature_attribution) and keep features whose removal lowers
+    the mistake loss (score > 0).
+    rule="contrast" (ablation): the earlier rule, mean code on mistakes minus on correct examples;
+    keep positive contrasts.
     """
-    acts, mistakes, _ = hidden_activations(model, cal_loader, device)
-    if not mistakes.any() or mistakes.all():
-        return _empty(acts.shape[1])
-    with torch.no_grad():
-        z = sae.encode(acts.to(device))
-        m = mistakes.to(device)
-        diff = (z[m].mean(0) - z[~m].mean(0)).cpu()
-        decoder = sae.decoder.weight.detach().cpu()          # [hidden_dim, n_features]
-    order = torch.argsort(diff, descending=True, stable=True)
-    feats = [int(f) for f in order[:max_rank] if diff[f] > 0]
+    decoder = sae.decoder.weight.detach().cpu()                  # [hidden_dim, n_features]
+    if rule == "attribution":
+        score = sae_feature_attribution(model, sae, cal_loader, device)
+    elif rule == "contrast":
+        acts, mistakes, _ = hidden_activations(model, cal_loader, device)
+        if not mistakes.any() or mistakes.all():
+            return _empty(decoder.shape[0])
+        with torch.no_grad():
+            z = sae.encode(acts.to(device))
+            m = mistakes.to(device)
+            score = (z[m].mean(0) - z[~m].mean(0)).cpu()
+    else:
+        raise ValueError(f"rule must be 'attribution' or 'contrast', got {rule!r}")
+    order = torch.argsort(score, descending=True, stable=True)
+    feats = [int(f) for f in order[:max_rank] if score[f] > 0]
     if not feats:
-        return _empty(acts.shape[1])
+        return _empty(decoder.shape[0])
     return _unit_rows(decoder[:, feats].T.contiguous())
 
 

@@ -13,6 +13,9 @@ dfr_evaluate_spurious.py, defaults balance_dfr_val=True, notrain_dfr_val=True):
 One deliberate change for split discipline: the official final fits draw balanced
 subsets from the WHOLE validation set; here they come from the score half only, so DFR
 never trains on the stop half that every method uses for selection.
+Multiclass: the official code ran liblinear on multiclass data, which in the scikit-learn
+versions it was written for meant one-vs-rest automatically; scikit-learn >= 1.5 requires that
+to be explicit, so for 3+ classes the same L1 liblinear model is wrapped in OneVsRestClassifier.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from typing import Sequence, Union
 import numpy as np
 import torch
 from sklearn.linear_model import LogisticRegression
+from sklearn.multiclass import OneVsRestClassifier
 from sklearn.preprocessing import StandardScaler
 from torch import nn
 
@@ -34,6 +38,28 @@ NUM_RETRAINS = 20
 
 def _logreg(c: float) -> LogisticRegression:
     return LogisticRegression(penalty="l1", C=c, solver="liblinear")
+
+
+def _fit(c: float, X: np.ndarray, y: np.ndarray, n_classes: int):
+    """Official L1 liblinear fit; one-vs-rest for 3+ classes. Returns (model, W, b) with W, b as
+    full n_classes-row arrays (classes absent from y get a very negative intercept). For 2 classes
+    it returns sklearn's single row, which _as_head expands."""
+    present = np.unique(y)
+    if len(present) == 2 and n_classes == 2:
+        m = _logreg(c).fit(X, y)
+        return m, m.coef_, m.intercept_
+    if len(present) > 2:
+        m = OneVsRestClassifier(_logreg(c)).fit(X, y)
+        coef = np.vstack([e.coef_ for e in m.estimators_])
+        intercept = np.concatenate([e.intercept_ for e in m.estimators_])
+        rows = m.classes_
+    else:                                                     # degenerate: <= 2 classes present of many
+        m = _logreg(c).fit(X, y)
+        coef, intercept, rows = m.coef_, m.intercept_, present[-coef.shape[0]:]
+    W = np.zeros((n_classes, X.shape[1]))
+    b = np.full(n_classes, -1e4)
+    W[rows], b[rows] = coef, intercept
+    return m, W, b
 
 
 def _wga(preds: np.ndarray, y: np.ndarray, g: np.ndarray) -> float:
@@ -67,7 +93,7 @@ def dfr(model: nn.Module, fit_loader, stop_loader, scaler_loader, *, n_classes: 
     x_tr, x_st = scaler.transform(H[idx]), scaler.transform(Hs)
     configs = []
     for c in c_options:
-        lr = _logreg(c).fit(x_tr, y[idx])
+        lr, _, _ = _fit(c, x_tr, y[idx], n_classes)
         preds = lr.predict(x_st)
         configs.append({"C": c, "stop_wga": _wga(preds, ys, gs), "stop_acc": float((preds == ys).mean())})
     best = max(configs, key=lambda r: r["stop_wga"])          # first maximum, like np.argmax
@@ -77,9 +103,9 @@ def dfr(model: nn.Module, fit_loader, stop_loader, scaler_loader, *, n_classes: 
     coefs, intercepts = [], []
     for _ in range(num_retrains):
         idx = balanced_group_indices(g, rng)
-        lr = _logreg(best["C"]).fit(scaler_final.transform(H[idx]), y[idx])
-        coefs.append(lr.coef_)
-        intercepts.append(lr.intercept_)
+        _, coef, intercept = _fit(best["C"], scaler_final.transform(H[idx]), y[idx], n_classes)
+        coefs.append(coef)
+        intercepts.append(intercept)
     W, b = _as_head(np.mean(coefs, axis=0), np.mean(intercepts, axis=0), n_classes)
     install_head(model, W, b, torch.tensor(scaler_final.mean_), torch.tensor(scaler_final.scale_))
 

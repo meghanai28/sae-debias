@@ -59,6 +59,53 @@ class TopKSAE(nn.Module):
         return self.decode(z), z
 
 
+def sae_feature_attribution(model: nn.Module, sae: TopKSAE, loader, device="cpu",
+                            return_neuron_routing: bool = False):
+    """Attribution of each SAE feature to the loss on calibration MISTAKES (activation x gradient,
+    as in attribution patching / Sparse Feature Circuits, Marks et al. 2024).
+
+    With h = W_dec z + b_pre + err (the SAE error term held fixed), dL/dz_f = (dL/dh) . d_f, and
+    zero-ablating feature f changes the summed mistake loss by about -z_f (dL/dh . d_f). So
+        score_f = sum over mistakes of z_f * (dL/dh . d_f)
+    and a large POSITIVE score means removing feature f lowers the loss on mistakes.
+
+    With return_neuron_routing=True also returns, for each hidden neuron n, the part of the
+    harmful features' (score_f > 0) attribution that flows through n:
+        route_n = sum over mistakes, harmful f of z_f W_dec[n, f] (dL/dh_n)
+    (sum_n route_n = sum of the positive feature scores). Two passes over `loader`.
+    """
+    model.eval()
+    sae.eval()
+    crit = nn.CrossEntropyLoss(reduction="sum")
+    W_dec = sae.decoder.weight.detach()                         # [hidden, features]
+
+    def mistake_grads():
+        for x, y, _ in loader:
+            x, y = x.to(device), y.to(device)
+            h = model.forward_hidden(x).detach().requires_grad_(True)
+            logits = model.classifier(h)
+            mis = logits.argmax(-1) != y
+            if not mis.any():
+                continue
+            g = torch.autograd.grad(crit(logits[mis], y[mis]), h)[0][mis].detach()
+            with torch.no_grad():
+                z = sae.encode(h[mis].detach())
+            yield z, g
+
+    scores = torch.zeros(W_dec.shape[1], device=device)
+    for z, g in mistake_grads():
+        scores += (z * (g @ W_dec)).sum(0)
+    if not return_neuron_routing:
+        return scores.cpu()
+
+    harmful = scores > 0
+    route = torch.zeros(W_dec.shape[0], device=device)
+    for z, g in mistake_grads():
+        contrib = z[:, harmful] @ W_dec[:, harmful].T            # harmful features' part of h
+        route += (contrib * g).sum(0)
+    return scores.cpu(), route.cpu()
+
+
 @torch.no_grad()
 def _normalize_decoder(sae: TopKSAE) -> None:
     w = sae.decoder.weight                       # [input_dim, latent_dim]: columns are features

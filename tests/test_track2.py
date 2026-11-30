@@ -138,7 +138,7 @@ class DirectionFinderTests(unittest.TestCase):
         acts = torch.tensor([[1., 0., 3., 0.], [0., 2., 0., 0.]])    # diff = [1, -2, 3, 0]
         mistakes = torch.tensor([True, False])
         with patch(PATCH, return_value=(acts, mistakes, None)):
-            D = sae_directions(None, [], sae=sae, max_rank=4)
+            D = sae_directions(None, [], sae=sae, max_rank=4, rule="contrast")
         expected = torch.tensor([[0., 0., 1., 0.], [1., 0., 0., 0.]])
         self.assertTrue(torch.allclose(D, expected))
 

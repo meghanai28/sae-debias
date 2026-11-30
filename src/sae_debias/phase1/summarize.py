@@ -31,23 +31,29 @@ import numpy as np
 
 from sae_debias.core.protocol import paired_bootstrap_ci
 
-GROUP_NAMES = ("g0 y0/red (match)", "g1 y0/blue (mismatch)", "g2 y1/red (mismatch)", "g3 y1/blue (match)")
+GROUP_COLS = ("matched acc %", "mismatched acc %")
+_N_ATTR = 10   # values of the spurious attribute; set from the run logs in summarize()
 TRACK1_BUDGETS = (8, 16, 32, 64)
 
 HOW_TO_READ = """\
 **How to read this report**
 
-- **WGA** = worst-group test accuracy (the lowest of the 4 group accuracies); **acc** = overall test accuracy.
-  Test colors are 90% *mismatched*, so overall accuracy is dominated by groups g1 and g2.
-- **Group columns g0-g3**: groups are (label y, color). g0 and g3 are color-*matched* (the shortcut
-  helps), g1 and g2 are color-*mismatched* (the shortcut hurts). A WGA gain is only clean if g0/g3 do
-  not collapse; check them on every row.
+- **Groups** are (label, spurious attribute) cells; for Colored MNIST, (digit, color): 100 cells.
+  A cell is *matched* when the color is the digit's own color (the shortcut helps) and *mismatched*
+  otherwise (the shortcut hurts).
+- **WGA** = worst-group test accuracy (the lowest cell); **acc** = overall test accuracy. The test set
+  has every color equally often, so **acc is LfF's "unbiased accuracy"**.
+- **matched / mismatched acc** = mean accuracy over matched / mismatched cells. Mismatched acc is LfF's
+  **"bias-conflicting accuracy"**. A gain is only clean if matched accuracy does not collapse.
 - **family**: `track1_method` / `track2_method` (our methods), `track2_baseline` (published Track 2
   baselines), `all_tracks_reference` (JTT, shown in both tracks).
 - **supervision**: `label_free` (no group labels anywhere), `control` (random), `group_labels_for_selection`
   (group labels only to pick hyperparameters/epoch: official AFR), `group_labels_reference` (DFR, JTT:
   reference rows), `concept_labels_oracle` (LEACE with color labels).
-- **rule**: how the edit size (Track 1: neurons pruned k; Track 2: projection rank) or the
+- **Track 1 units**: conv1 channels, conv2 channels and hidden neurons. The main rows rank units from all
+  layers together (one global list); `method@layer` rows prune inside one layer only, and
+  `random@layer` is the matching control. "units per layer" shows where each method prunes.
+- **rule**: how the edit size (Track 1: units pruned k; Track 2: projection rank) or the
   hyperparameters were chosen. All choices use the *stop* half of calibration only.
 - **best on test** columns pick the k / rank with the best *test* WGA. They use test group labels, so
   they are upper-bound references, never a method.
@@ -99,8 +105,13 @@ def _num(xs: Sequence[float]) -> str:
 
 
 def _group_accs(row: dict) -> List[float]:
-    ga = row.get("group_accs", {})
-    return [ga.get(str(k), ga.get(k, float("nan"))) for k in range(4)]
+    """[matched acc, mismatched acc]: mean accuracy over matched / mismatched (label, attribute) cells."""
+    matched, mismatched = [], []
+    for g, acc in row.get("group_accs", {}).items():
+        g = int(g)
+        (matched if g // _N_ATTR == g % _N_ATTR else mismatched).append(acc)
+    mean = lambda xs: float(np.mean(xs)) if xs else float("nan")
+    return [mean(matched), mean(mismatched)]
 
 
 def _group_cells(rows: Sequence[dict]) -> List[str]:
@@ -121,6 +132,15 @@ def _paired(a: Dict[int, float], b: Dict[int, float]) -> str:
     d, lo, hi = paired_bootstrap_ci(np.array([a[s] for s in seeds]), np.array([b[s] for s in seeds]))
     flag = " *" if (lo > 0 or hi < 0) else ""
     return f"{100 * d:+.1f} [{100 * lo:+.1f}, {100 * hi:+.1f}]{flag}"
+
+
+def _layer_mix(dicts: Sequence[dict]) -> str:
+    """Mean units pruned per layer, e.g. 'conv1 2.0 / conv2 5.5 / hidden 8.5' ('-' if not logged)."""
+    dicts = [d for d in dicts if d]
+    if not dicts:
+        return "-"
+    layers = list(dicts[0])
+    return " / ".join(f"{layer} {np.mean([d.get(layer, 0) for d in dicts]):.1f}" for layer in layers)
 
 
 def _by_seed(rows: Sequence[dict], key: str = "wga") -> Dict[int, float]:
@@ -148,7 +168,8 @@ def consistency_section(data: Dict[str, object]) -> Tuple[str, List[str]]:
         if fp:
             fingerprints[int(d["seed"])].add(fp)
         dd = d.get("data") or {}
-        settings[(dd.get("train_corr"), dd.get("noise_std"), dd.get("cal_size"))].append(d["_path"])
+        settings[(dd.get("dataset"), dd.get("train_corr"), dd.get("severity"), dd.get("noise_std"),
+                  dd.get("cal_size"))].append(d["_path"])
 
     if len(machines) > 1:
         warnings.append("Runs come from more than one machine / PyTorch version: "
@@ -178,7 +199,7 @@ def consistency_section(data: Dict[str, object]) -> Tuple[str, List[str]]:
         ["JTT seeds", ", ".join(str(d["seed"]) for d in data["jtt"]) or "-"],
         ["machines (device, torch)", "; ".join(f"{m[0]}, torch {m[1]}" for m in machines) or "-"],
         ["files without machine info (older runs)", str(no_env)],
-        ["data settings (train_corr, noise_std, cal_size)", "; ".join(str(k) for k in settings) or "-"],
+        ["data settings (dataset, train_corr, severity, noise_std, cal_size)", "; ".join(str(k) for k in settings) or "-"],
         ["files without a data fingerprint (older runs)", str(missing_fp)],
     ]))
     lines.append("")
@@ -197,7 +218,7 @@ def erm_section(data: Dict[str, object]) -> str:
     if not rows:
         return ""
     out = "## 1. Unedited ERM model and SAE health\n\n" + _table(
-        ["runs", "seeds", "test acc %", "test WGA %", *GROUP_NAMES], rows) + "\n"
+        ["runs", "seeds", "test acc %", "test WGA %", *GROUP_COLS], rows) + "\n"
 
     sae_rows = []
     for name, runs in [("Track 1 runs", data["stop"])] + [(f"Track 2 runs ({v})", r) for v, r in data["track2"].items()]:
@@ -237,8 +258,21 @@ def track1_section(data: Dict[str, object], csv_rows: List[dict]) -> str:
             vals = [next((s["wga"] for s in sw["test_sweep"] if s["k"] == k), np.nan) for sw in sweeps]
             cells.append(_pct(vals) if not np.isnan(vals).any() else "-")
         rows.append([name, *cells, _num([sw["oracle_k"] for sw in sweeps]), _pct([sw["oracle_wga"] for sw in sweeps])])
-    out += ["**Test WGA % at fixed budgets k (neurons pruned)**", "",
+    out += ["**Test WGA % at fixed budgets k (units pruned)**", "",
             _table(["method", *[f"k={k}" for k in TRACK1_BUDGETS], "best k on test (ref)", "WGA at best k (ref)"], rows), ""]
+
+    mix_rows = []
+    for name in methods:
+        sweeps = [next(m for m in d["methods"] if m["method"] == name) for d in runs]
+        if len(sweeps[0].get("layers", ["hidden"])) < 2:
+            continue
+        cells = [_layer_mix([next((s.get("pruned_per_layer") for s in sw["test_sweep"] if s["k"] == k), None)
+                             for sw in sweeps]) for k in TRACK1_BUDGETS]
+        mix_rows.append([name, *cells])
+    if mix_rows:
+        out += ["**Where the global ranking prunes from** (mean units per layer at each fixed k; "
+                "if one layer supplies nearly all units, the method is effectively single-layer)", "",
+                _table(["method", *[f"k={k}" for k in TRACK1_BUDGETS]], mix_rows), ""]
 
     # Stopping rules + JTT reference
     res = defaultdict(list)
@@ -248,25 +282,30 @@ def track1_section(data: Dict[str, object], csv_rows: List[dict]) -> str:
     rows, ci_rows = [], []
     for (name, rule), rr in res.items():
         fired = sum(1 for r in rr if r.get("rule_fired"))
-        family = "track1_method" if name != "random" else "track1_control"
-        rows.append([family, name, rule, _num([r["stopped_k"] for r in rr]), _pct([r["overall_acc"] for r in rr]),
+        is_control = name.split("@")[0] == "random"
+        family = "track1_control" if is_control else "track1_method"
+        rows.append([family, name, rule, _num([r["stopped_k"] for r in rr]),
+                     _layer_mix([r.get("pruned_per_layer") for r in rr]), _pct([r["overall_acc"] for r in rr]),
                      _pct([r["wga"] for r in rr]), *_group_cells(rr), f"{fired}/{len(rr)}"])
         for r in rr:
-            csv_rows.append(_csv_row("track1", family, "control" if name == "random" else "label_free",
+            csv_rows.append(_csv_row("track1", family, "control" if is_control else "label_free",
                                      name, rule, r, r["stopped_k"], runs))
-        if name != "random":
-            rand = res.get(("random", rule), [])
+        if not is_control:
+            # compare against random pruning over the SAME units: global vs global, @layer vs @layer
+            scope = name[name.index("@"):] if "@" in name else ""
+            rand = res.get((f"random{scope}", rule), [])
             ci_rows.append([name, rule, _paired(_by_seed(rr), base), _paired(_by_seed(rr), _by_seed(rand)) if rand else "-"])
     jr = _jtt_rows(data)
     if jr:
-        rows.append(["all_tracks_reference", "jtt", jr[0]["rule"], "-", _pct([r["overall_acc"] for r in jr]),
+        rows.append(["all_tracks_reference", "jtt", jr[0]["rule"], "-", "-", _pct([r["overall_acc"] for r in jr]),
                      _pct([r["wga"] for r in jr]), *_group_cells(jr), "-"])
         ci_rows.append(["jtt", jr[0]["rule"], _paired(_by_seed(jr), base), "-"])
     out += ["**Label-free stopping rules: test metrics at the k each rule chose** "
             "(JTT shown as the all-tracks reference)", "",
-            _table(["family", "method", "rule", "k chosen", "test acc %", "test WGA %", *GROUP_NAMES, "rule fired"], rows), "",
+            _table(["family", "method", "rule", "k chosen", "units per layer", "test acc %", "test WGA %",
+                    *GROUP_COLS, "rule fired"], rows), "",
             "**Paired WGA difference, points (95% CI; * = excludes 0)**", "",
-            _table(["method", "rule", "vs unedited", "vs random (same rule)"], ci_rows), ""]
+            _table(["method", "rule", "vs unedited", "vs random (same rule, same units)"], ci_rows), ""]
     return "\n".join(out)
 
 
@@ -314,7 +353,7 @@ def track2_section(variant: str, runs: List[dict], data: Dict[str, object], csv_
                      _pct([r["overall_acc"] for r in jr]), _pct([r["wga"] for r in jr]), *_group_cells(jr)])
         ci_rows.append(["jtt", jr[0]["rule"], _paired(_by_seed(jr), base), "-"])
     out += ["**All rows: our methods, published baselines, references** (rank = projection rank chosen)", "",
-            _table(["family", "supervision", "method", "rule / selection", "rank", "test acc %", "test WGA %", *GROUP_NAMES], rows), "",
+            _table(["family", "supervision", "method", "rule / selection", "rank", "test acc %", "test WGA %", *GROUP_COLS], rows), "",
             "**Paired WGA difference, points (95% CI; * = excludes 0)**", "",
             _table(["method", "rule / selection", "vs unedited", "vs random (same rule)"], ci_rows), ""]
     return "\n".join(out)
@@ -326,7 +365,7 @@ def _csv_row(track, family, supervision, method, rule, r, size, runs) -> dict:
     g = _group_accs(r)
     return {"track": track, "family": family, "supervision": supervision, "method": method, "rule": rule,
             "seed": r["seed"], "k_or_rank": size, "test_acc": r["overall_acc"], "test_wga": r["wga"],
-            "g0": g[0], "g1": g[1], "g2": g[2], "g3": g[3],
+            "matched_acc": g[0], "mismatched_acc": g[1],
             "device": env.get("device_name", run.get("device", "")), "torch": env.get("torch", "")}
 
 
@@ -336,9 +375,12 @@ def _csv_row(track, family, supervision, method, rule, r, size, runs) -> dict:
 
 def summarize(runs_dir: str = "./runs", out: Optional[str] = None, csv_out: Optional[str] = None) -> str:
     """Build the report, write Markdown (+ CSV of every row) and return the Markdown text."""
+    global _N_ATTR
     data = load_runs(runs_dir)
     if not data["stop"] and not data["track2"] and not data["jtt"]:
         raise FileNotFoundError(f"No stop_seed*/track2_seed*/jtt_seed* JSON files under {runs_dir!r}")
+    first = (data["stop"] or [r for v in data["track2"].values() for r in v] or data["jtt"])[0]
+    _N_ATTR = int((first.get("data") or {}).get("n_attr", 10))
     csv_rows: List[dict] = []
     consistency, _ = consistency_section(data)
     parts = ["# Phase 1 results summary", f"Source: `{runs_dir}`", HOW_TO_READ, consistency,
