@@ -4,6 +4,7 @@ Examples (run from the repo root):
   python -m sae_debias.phase2.cli train-erm --seed 0      # train + cache ERM, print per-cue table
   python -m sae_debias.phase2.cli stop --seeds 0          # Track 1: pruning + stopping rules
   python -m sae_debias.phase2.cli stop --seeds 0-7        # all seeds
+  python -m sae_debias.phase2.cli summarize --train-corr 0.995   # report + figures from all seeds
 
 `stop` runs the SAME Track 1 code as `phase1.cli stop` (same methods, rules, cross-layer
 unit ranking over conv1/conv2/hidden, per-layer controls, score/stop halves of cal, SAE
@@ -102,19 +103,21 @@ def _gaps_str(gaps: dict) -> str:
     return " ".join(f"{c[:4]}{100 * g:+6.1f}" for c, g in gaps.items())
 
 
-def run_dir(out_dir: str, num_cues: int, train_corr: float, severity: int, noise_std: float) -> Path:
-    path = Path(out_dir) / f"phase2_k{num_cues}_corr{train_corr}_sev{severity}_noise{noise_std}"
+def run_dir(out_dir: str, num_cues: int, train_corr: float, severity: int, noise_std: float,
+            clean_train: bool = True) -> Path:
+    suffix = "" if clean_train else "_nocleantrain"
+    path = Path(out_dir) / f"phase2_k{num_cues}_corr{train_corr}_sev{severity}_noise{noise_std}{suffix}"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def load_or_train_erm(*, seed, num_cues, train_corr, severity, noise_std, epochs, lr, data_dir, out_dir,
-                      device, force=False):
+                      device, clean_train=True, force=False):
     """Return (model, report, (train, cal, test)). Trains only if no cached checkpoint exists."""
     set_seed(seed)
     train_set, cal_set, test_set = mc.load(data_dir, seed, train_corr=train_corr, severity=severity,
-                                           noise_std=noise_std, num_cues=num_cues)
-    folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std)
+                                           noise_std=noise_std, num_cues=num_cues, clean_in_train=clean_train)
+    folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std, clean_train)
     ckpt, report_path = folder / f"erm_seed{seed}.pt", folder / f"erm_seed{seed}.json"
 
     model = ShortcutCNN(num_classes=mc.NUM_CLASSES)
@@ -132,6 +135,7 @@ def load_or_train_erm(*, seed, num_cues, train_corr, severity, noise_std, epochs
     cal = evaluate_model(model, DataLoader(cal_set, batch_size=256), device=device)
     report = {
         "seed": seed, "dataset": "multicue_mnist", "num_cues": num_cues, "train_corr": train_corr,
+        "clean_in_train": clean_train,
         "severity": severity, "noise_std": noise_std,
         "data_fingerprint": mc.data_fingerprint(train_set, cal_set, test_set),
         "epochs": epochs, "lr": lr, "device": device, "train_sec": round(train_sec, 1),
@@ -173,13 +177,14 @@ def train_erm_cmd(
     data_dir: str = "./data",
     out_dir: str = "./runs",
     device: str = "auto",
+    clean_train: bool = typer.Option(True, help="--no-clean-train: every training image gets a cue (test keeps clean)"),
     force: bool = False,
 ) -> None:
     """Train (or load cached) ERM for one seed and print per-cue shortcut strength."""
     device = pick_device(device)
     _, r, _ = load_or_train_erm(seed=seed, num_cues=num_cues, train_corr=train_corr, severity=color_severity,
                                 noise_std=noise_std, epochs=epochs, lr=lr, data_dir=data_dir,
-                                out_dir=out_dir, device=device, force=force)
+                                out_dir=out_dir, device=device, clean_train=clean_train, force=force)
     typer.echo(f"\nERM seed={seed}  device={r['device']}  train time={r['train_sec']}s")
     typer.echo(f"  overall acc  {r['test_overall_acc']:.3f}")
     typer.echo(f"  clean acc    {r['clean_acc']:.3f}   (no-cue images: real digit skill)")
@@ -196,10 +201,10 @@ def train_erm_cmd(
 
 def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step_size, max_budget, patience,
                    num_cues, train_corr, severity, noise_std, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
-                   sae_recipe, sae_rule, data_dir, out_dir, device) -> Path:
+                   sae_recipe, sae_rule, data_dir, out_dir, device, clean_train=True) -> Path:
     model, erm_report, (train_set, cal_set, test_set) = load_or_train_erm(
         seed=seed, num_cues=num_cues, train_corr=train_corr, severity=severity, noise_std=noise_std,
-        epochs=epochs, lr=lr, data_dir=data_dir, out_dir=out_dir, device=device)
+        epochs=epochs, lr=lr, data_dir=data_dir, out_dir=out_dir, device=device, clean_train=clean_train)
     set_seed(seed)
     test_loader = DataLoader(test_set, batch_size=256, shuffle=False)
     test_info = mc.cue_info(test_set)
@@ -270,7 +275,7 @@ def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step
                 **cue_readout(test_info, m["per_example_correct"]), **m,
             })
 
-    folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std) / "track1"
+    folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std, clean_train) / "track1"
     folder.mkdir(parents=True, exist_ok=True)
     record = {
         "phase": 2, "seed": seed, "device": device, "env": environment_info(device),
@@ -281,7 +286,7 @@ def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step
                      "health": sae_info["health"], "history": sae_info["history"]},
         "data": {"dataset": "multicue_mnist", "name": mc.NAME, "n_classes": mc.NUM_CLASSES, "n_attr": mc.N_ATTR,
                  "cues": list(test_info["cue_names"]), "train_corr": train_corr, "test_corr": 0.10,
-                 "severity": severity, "noise_std": noise_std, "cal_size": len(cal_set),
+                 "severity": severity, "noise_std": noise_std, "cal_size": len(cal_set), "clean_in_train": clean_train,
                  "fingerprint": mc.data_fingerprint(train_set, cal_set, test_set)},
         "split_sizes": {"train": len(train_set), "cal": len(cal_set), "score": len(score_loader.dataset),
                         "stop": len(stop_loader.dataset), "test": len(test_set)},
@@ -338,6 +343,7 @@ def stop(
     data_dir: str = "./data",
     out_dir: str = "./runs",
     device: str = "auto",
+    clean_train: bool = typer.Option(True, help="--no-clean-train: every training image gets a cue (test keeps clean)"),
     skip_existing: bool = True,
 ) -> None:
     """Track 1 on Multi-Shortcut MNIST: every method x every stopping rule, cross-layer units,
@@ -350,7 +356,8 @@ def stop(
         raise typer.BadParameter(str(e))
     device = pick_device(device)
     for seed in _parse_seeds(seeds):
-        target = run_dir(out_dir, num_cues, train_corr, color_severity, noise_std) / "track1" / f"stop_seed{seed}.json"
+        target = (run_dir(out_dir, num_cues, train_corr, color_severity, noise_std, clean_train)
+                  / "track1" / f"stop_seed{seed}.json")
         if skip_existing and target.exists():
             typer.echo(f"[stop] seed {seed}: {target} exists, skipping (--no-skip-existing to rerun)")
             continue
@@ -359,7 +366,28 @@ def stop(
                        patience=patience, num_cues=num_cues, train_corr=train_corr, severity=color_severity,
                        noise_std=noise_std, epochs=epochs, lr=lr, sae_latent_dim=sae_latent_dim, sae_k=sae_k,
                        sae_epochs=sae_epochs, sae_recipe=sae_recipe, sae_rule=sae_rule, data_dir=data_dir,
-                       out_dir=out_dir, device=device)
+                       out_dir=out_dir, device=device, clean_train=clean_train)
+
+
+@app.command("summarize")
+def summarize_cmd(
+    runs_dir: str = typer.Option("", help="Folder with stop_seed*.json (default: from the settings below)"),
+    out: str = typer.Option("", help="Output folder (default: <runs folder>/summary)"),
+    num_cues: int = 5,
+    train_corr: float = 0.98,
+    color_severity: int = 4,
+    noise_std: float = 0.0,
+    clean_train: bool = True,
+    out_dir: str = "./runs",
+) -> None:
+    """Combine all seeds into summary.md (tables + findings), summary_rows.csv and 4 figures."""
+    from sae_debias.phase2.summarize import summarize
+
+    folder = Path(runs_dir) if runs_dir else run_dir(out_dir, num_cues, train_corr, color_severity, noise_std,
+                                                     clean_train) / "track1"
+    summarize(str(folder), out or None)
+    target = Path(out) if out else folder / "summary"
+    typer.echo(f"Saved {target}/summary.md, summary_rows.csv and fig1-fig4 PNGs")
 
 
 if __name__ == "__main__":
