@@ -1,86 +1,73 @@
-"""Multi-Shortcut MNIST (Phase 2).
+"""Multi-Shortcut MNIST (Phase 2): LfF Colored MNIST generalized to 5 disjoint shortcut cues.
 
-Every image belongs to exactly one *slice*. Slice 0 is "clean" (no cue), and
-each other slice carries one shortcut cue type (tint, patch, border, stripes,
-dots). The cue's value is tied to the label.
+Phase 1 (datasets/colored_mnist.py) is LfF Colored MNIST: one cue (stroke color) whose
+value is tied to the digit. Phase 2 keeps every LfF setting and spreads the shortcut over
+several cue TYPES:
 
-Label modes
------------
-binary=True (default, matches the team's Phase 1):  y = 1 if digit < 5 else 0.
-    Each cue has 2 values, chosen to look as different as possible
-    (e.g. red vs blue tint, top-left vs bottom-right patch).
-binary=False:  y = digit (10 classes). Each cue has 10 values, one per class.
+  - label = digit (10 classes)
+  - every image belongs to one slice: slice 0 = clean (no cue), slices 1..5 = one cue type
+    each: tint, patch, border, stripes, dots. Each cue type has 10 values, one per class.
+  - tint IS the LfF cue: LfF's palette (LFF_COLORS), per-image color jitter set by
+    `severity`, uint8 quantization, exactly as colored_mnist.py
+  - cue values come from LfF's own allocation (lff_attr_labels): within each class a
+    fraction `train_corr` (0.98) gets the class's own value, the rest the 9 other values in
+    equal shares. Test uses `test_corr` = 0.10, i.e. every value equally likely.
+  - no pixel noise by default (`noise_std`, LfF has none)
 
-Either way the cue predicts the WHOLE label. That is what makes it a real
-shortcut: Phase 1's original cue only predicted parity (1 bit of 10 classes),
-so the CNN ignored it in favor of digit shape.
+Groups (diagnostic only; never used by label-free methods) follow the registry convention
+of datasets/__init__.py:  group = N_ATTR * digit + cue_value,  "matched" when they agree.
+Cells are pooled over cue types (cue value 3 on a tint image and on a patch image are the
+same cell), so WGA is a min over the same 100 (digit, value) cells as Phase 1, each with
+~80+ test images. Clean images have no cue and are placed in their digit's matched cell.
+The per-cue breakdown (which cue type each image has) is kept on the dataset itself
+(`slices`, `cue_values`, `aligned`), see `cue_info` and phase2/cli.py.
 
-Correlation
------------
-    train / cal:  cue value == label with probability `rho_train` (default 0.98,
-                  same as Phase 1),
-                  otherwise a uniformly random *other* value.
-    test:         cue value == label with probability `rho_test` (default 0.10),
-                  so ~90% of cued test images are bias-conflicting. (For 10
-                  classes, 0.10 is the same as a uniformly random cue.)
-
-Input noise (same as Phase 1): fixed Gaussian pixel noise with std `noise_std`
-(default 0.3) is added to every image AFTER the cue is drawn, so digit shape is
-harder to read than the cues. Pixel values are not clipped, matching Phase 1.
-
-Group IDs (eval only, never passed to pruning methods):
-    group = 2 * slice + aligned        (aligned = 1 if cue value == label)
-    clean slice 0 has no cue, so it is always group 0.
-
-Calibration data: a held-out 10k split of the MNIST training set with the
-*training* correlation, so mistake-driven methods see real held-out mistakes.
-`core.stopping.split_cal_dataset` then halves it into score / stop loaders.
+Splits match colored_mnist.py: the 60k MNIST training images are built, then split with a
+seeded permutation (seed + 2000) into train and a held-out calibration set (`cal_size`)
+with the same correlation; core.stopping.split_cal_dataset halves cal into score / stop.
 """
 
 from __future__ import annotations
 
-import colorsys
+import hashlib
 from pathlib import Path
 
+import numpy as np
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, Subset
 from torchvision import datasets
 
+from sae_debias.datasets.colored_mnist import LFF_COLOR_STD, LFF_COLORS, lff_attr_labels
+
+NAME = "Multi-Shortcut MNIST (LfF-style, 5 cues)"
+NUM_CLASSES = 10
+N_ATTR = 10            # registry interface: values per cue type
 CUE_NAMES = ["tint", "patch", "border", "stripes", "dots"]
-CACHE_VERSION = 3
-
-# In binary mode, cue value 0/1 is drawn with these two of the 10 render styles,
-# picked to be maximally different from each other.
-BINARY_STYLES = {
-    "tint": (0, 6),      # red vs blue
-    "patch": (0, 9),     # top-left vs bottom-right
-    "border": (0, 1),    # top vs bottom
-    "stripes": (0, 5),   # horizontal vs vertical (same spacing)
-    "dots": (0, 1),      # two different dot watermarks
-}
+CACHE_VERSION = 5
 
 
 # ----------------------------------------------------------------------------
-# Cue renderers. Each takes gray digits `d` [N,28,28] in [0,1] and render-style
-# indices `v` [N] in 0..9 and returns RGB images [N,3,28,28] in [0,1].
+# Cue renderers. Each takes raw digits `raw` [N,28,28] in 0..255 (float), cue values
+# `v` [N] in 0..9 and a torch.Generator, and returns RGB images [N,3,28,28] in [0,1].
 # ----------------------------------------------------------------------------
 
-def _gray(d: torch.Tensor) -> torch.Tensor:
-    return d.unsqueeze(1).repeat(1, 3, 1, 1)
+def _gray(raw: torch.Tensor) -> torch.Tensor:
+    return (raw / 255.0).unsqueeze(1).repeat(1, 3, 1, 1)
 
 
-def _tint(d, v):
-    # 10 evenly spaced, fully saturated hues; the digit stroke takes the color.
-    palette = torch.tensor([colorsys.hsv_to_rgb(i / 10, 1.0, 1.0) for i in range(10)])
-    color = palette[v]                                   # [N,3]
-    return d.unsqueeze(1) * color[:, :, None, None]
+def _tint(raw, v, gen, severity):
+    """LfF coloring, same as colored_mnist.ColoredMNIST: class color + N(0, std^2) jitter,
+    clamped, multiplied into the stroke, quantized like the official uint8 code."""
+    n = len(v)
+    jitter = LFF_COLOR_STD[severity] * torch.randn(n, 3, 1, 1, generator=gen)
+    color = (LFF_COLORS[v].view(n, 3, 1, 1) + jitter).clamp(0.0, 1.0)
+    return torch.floor(color * raw.unsqueeze(1)) / 255.0
 
 
 def _patch_masks() -> torch.Tensor:
     # 4x4 white square at one of 10 spots: 5 along the top edge, 5 along the bottom.
     masks = torch.zeros(10, 28, 28)
-    xs = [0, 6, 12, 18, 24]
-    for i, x in enumerate(xs):
+    for i, x in enumerate([0, 6, 12, 18, 24]):
         masks[i, 0:4, x:x + 4] = 1.0
         masks[5 + i, 24:28, x:x + 4] = 1.0
     return masks
@@ -88,16 +75,10 @@ def _patch_masks() -> torch.Tensor:
 
 def _border_masks() -> torch.Tensor:
     # 2px lines on a subset of sides: 4 single sides + 6 pairs = 10 patterns.
-    sides = {
-        "top": (slice(0, 2), slice(None)),
-        "bottom": (slice(26, 28), slice(None)),
-        "left": (slice(None), slice(0, 2)),
-        "right": (slice(None), slice(26, 28)),
-    }
+    sides = {"top": (slice(0, 2), slice(None)), "bottom": (slice(26, 28), slice(None)),
+             "left": (slice(None), slice(0, 2)), "right": (slice(None), slice(26, 28))}
     names = list(sides)
-    subsets = [[s] for s in names] + [
-        [a, b] for i, a in enumerate(names) for b in names[i + 1:]
-    ]
+    subsets = [[s] for s in names] + [[a, b] for i, a in enumerate(names) for b in names[i + 1:]]
     masks = torch.zeros(10, 28, 28)
     for i, subset in enumerate(subsets):
         for s in subset:
@@ -111,21 +92,20 @@ def _stripe_masks(intensity: float = 0.35) -> torch.Tensor:
     idx = torch.arange(28)
     for i, period in enumerate([3, 4, 5, 6, 7]):
         on = (idx % period == 0).float() * intensity
-        masks[i] = on[:, None].expand(28, 28)            # horizontal
-        masks[5 + i] = on[None, :].expand(28, 28)        # vertical
+        masks[i] = on[:, None].expand(28, 28)
+        masks[5 + i] = on[None, :].expand(28, 28)
     return masks
 
 
 def _dot_masks(density: float = 0.08, intensity: float = 0.5) -> torch.Tensor:
-    # One fixed sparse dot pattern per value ("watermark"). Fixed seed, so the
-    # templates are identical across experiment seeds; only assignment varies.
+    # One fixed sparse dot pattern per value ("watermark"); identical across seeds.
     g = torch.Generator().manual_seed(12345)
     return (torch.rand(10, 28, 28, generator=g) < density).float() * intensity
 
 
 def _overlay(masks: torch.Tensor):
-    def render(d, v):
-        return _gray(torch.maximum(d, masks[v]))
+    def render(raw, v, gen=None, severity=None):
+        return torch.maximum(raw / 255.0, masks[v]).unsqueeze(1).repeat(1, 3, 1, 1)
     return render
 
 
@@ -142,148 +122,132 @@ RENDERERS = {
 # Dataset
 # ----------------------------------------------------------------------------
 
-def _sample_cue_values(labels, rho, num_values, gen):
-    """Cue = label w.p. rho, else a uniformly random OTHER value."""
-    n = len(labels)
-    aligned = torch.rand(n, generator=gen) < rho
-    offset = torch.randint(1, num_values, (n,), generator=gen)   # never 0 -> never equals label
-    return torch.where(aligned, labels, (labels + offset) % num_values)
-
-
-def build_multicue(digits, digit_labels, *, rho, num_cues, include_clean, seed, binary=True,
-                   noise_std=0.0):
-    """Return dict of tensors: images, labels, groups, slices, cue_values, aligned, digits."""
-    if num_cues > len(CUE_NAMES):
-        raise ValueError(f"Only {len(CUE_NAMES)} cues implemented: {CUE_NAMES}. Add renderers for more.")
-    gen = torch.Generator().manual_seed(seed)
-    n = len(digit_labels)
-    d = digits.float() / 255.0
-    digit_labels = digit_labels.long()
-    labels = (digit_labels < 5).long() if binary else digit_labels   # Phase 1: 1 = digit 0-4
-    num_values = 2 if binary else 10
-
-    # Slice 0 = clean (optional); slices 1..num_cues = one cue type each.
-    first = 0 if include_clean else 1
-    slices = torch.randint(first, num_cues + 1, (n,), generator=gen)
-    cue_values = _sample_cue_values(labels, rho, num_values, gen)
-
-    images = torch.empty(n, 3, 28, 28)
-    clean = slices == 0
-    images[clean] = _gray(d[clean])
-    for s, name in enumerate(CUE_NAMES[:num_cues], start=1):
-        m = slices == s
-        style = torch.tensor(BINARY_STYLES[name])[cue_values[m]] if binary else cue_values[m]
-        images[m] = RENDERERS[name](d[m], style)
-
-    if noise_std > 0:
-        # Fixed per-image Gaussian noise, added after the cue (same as Phase 1).
-        images = images + noise_std * torch.randn(images.shape, generator=gen)
-
-    aligned = (cue_values == labels) & ~clean
-    groups = 2 * slices + aligned.long()
-    cue_values = torch.where(clean, torch.full_like(cue_values, -1), cue_values)
-    return {
-        "images": images, "labels": labels, "groups": groups, "slices": slices,
-        "cue_values": cue_values, "aligned": aligned, "digits": digit_labels,
-    }
-
-
 class MultiCueMNIST(Dataset):
-    """Yields (x, y, group) like ColoredMNIST. Extra tensors are for analysis only."""
+    """One full MNIST split with cues. Items are (image, label, group) like ColoredMNIST.
+    `slices`, `cue_values`, `aligned` are kept for analysis only."""
 
-    def __init__(self, tensors: dict, cue_names: list[str], binary: bool):
-        self.images = tensors["images"]
-        self.labels = tensors["labels"]
-        self.groups = tensors["groups"]
-        self.slices = tensors["slices"]
-        self.cue_values = tensors["cue_values"]
-        self.aligned = tensors["aligned"]
-        self.digits = tensors["digits"]
-        self.cue_names = cue_names
-        self.binary = binary
-        self.num_classes = 2 if binary else 10
+    def __init__(self, mnist, correlation: float = 0.98, severity: int = 4, noise_std: float = 0.0,
+                 seed: int = 0, num_cues: int = 5, include_clean: bool = True) -> None:
+        if severity not in LFF_COLOR_STD:
+            raise ValueError(f"severity must be one of {sorted(LFF_COLOR_STD)}, got {severity}")
+        if not 1 <= num_cues <= len(CUE_NAMES):
+            raise ValueError(f"num_cues must be 1..{len(CUE_NAMES)}, got {num_cues}")
+        gen = torch.Generator().manual_seed(seed)
+        digits = torch.as_tensor(mnist.targets).long()
+        raw = torch.as_tensor(mnist.data).float()
+        n = len(digits)
+
+        cue_values = lff_attr_labels(digits, correlation)          # LfF's exact allocation
+        first = 0 if include_clean else 1
+        slices = torch.randint(first, num_cues + 1, (n,), generator=gen)
+
+        images = torch.empty(n, 3, 28, 28)
+        clean = slices == 0
+        images[clean] = _gray(raw[clean])
+        for s, name in enumerate(CUE_NAMES[:num_cues], start=1):
+            m = slices == s
+            images[m] = RENDERERS[name](raw[m], cue_values[m], gen, severity)
+        if noise_std > 0:
+            images = images + noise_std * torch.randn(images.shape, generator=gen)
+
+        aligned = (cue_values == digits) & ~clean
+        attr = torch.where(clean, digits, cue_values)              # clean -> its digit's matched cell
+        self.correlation, self.severity, self.noise_std, self.seed = correlation, severity, noise_std, seed
+        self.cue_names = CUE_NAMES[:num_cues]
+        self.images = images
+        self.labels = digits
+        self.groups = N_ATTR * digits + attr
+        self.slices = slices
+        self.cue_values = torch.where(clean, torch.full_like(cue_values, -1), cue_values)
+        self.aligned = aligned
 
     def __len__(self) -> int:
         return len(self.labels)
 
-    def __getitem__(self, i):
-        return self.images[i], self.labels[i], self.groups[i]
+    def __getitem__(self, index: int):
+        return self.images[index], self.labels[index], self.groups[index]
 
-    def group_name(self, g: int) -> str:
-        s, a = divmod(int(g), 2)
-        if s == 0:
-            return "clean"
-        return f"{self.cue_names[s - 1]}_{'aligned' if a else 'conflict'}"
+
+def _base_and_indices(ds):
+    """Unwrap (possibly nested) Subsets: return (MultiCueMNIST, index tensor into it)."""
+    idx = None
+    while isinstance(ds, Subset):
+        sub = torch.as_tensor(ds.indices, dtype=torch.long)
+        idx = sub if idx is None else sub[idx]
+        ds = ds.dataset
+    if idx is None:
+        idx = torch.arange(len(ds))
+    return ds, idx
+
+
+def cue_info(ds) -> dict:
+    """Per-item analysis tensors (slices, cue_values, aligned, labels) for a dataset, a Subset
+    of one, or a Subset of a Subset (e.g. the score/stop halves of cal), in item order."""
+    base, idx = _base_and_indices(ds)
+    return {"slices": base.slices[idx], "cue_values": base.cue_values[idx], "aligned": base.aligned[idx],
+            "labels": base.labels[idx], "cue_names": base.cue_names}
 
 
 def load_multicue_mnist(
-    root: str = "./data",
+    root: str,
     seed: int = 0,
-    num_cues: int = 5,
-    rho_train: float = 0.98,
-    rho_test: float = 0.10,
-    noise_std: float = 0.3,
-    binary: bool = True,
-    include_clean: bool = True,
     cal_size: int = 10_000,
+    train_corr: float = 0.98,
+    test_corr: float = 0.10,
+    noise_std: float = 0.0,
+    severity: int = 4,
+    num_cues: int = 5,
+    include_clean: bool = True,
 ):
-    """Return (train, cal, test) MultiCueMNIST datasets. Cached to disk per config."""
+    """Returns (train, cal, test), same structure as colored_mnist.load_colored_mnist.
+    The built images are cached on disk (building them takes ~10-20 s)."""
     cache = Path(root) / "multicue_cache" / (
-        f"v{CACHE_VERSION}_seed{seed}_k{num_cues}_rho{rho_train}_test{rho_test}_noise{noise_std}"
-        f"_{'bin' if binary else 'ten'}_clean{int(include_clean)}_cal{cal_size}.pt"
-    )
-    cue_names = CUE_NAMES[:num_cues]
+        f"v{CACHE_VERSION}_seed{seed}_k{num_cues}_corr{train_corr}_test{test_corr}"
+        f"_sev{severity}_noise{noise_std}_clean{int(include_clean)}.pt")
     if cache.exists():
-        blob = torch.load(cache)
+        full_train, test = torch.load(cache, weights_only=False)
     else:
         train_raw = datasets.MNIST(root=root, train=True, download=True)
         test_raw = datasets.MNIST(root=root, train=False, download=True)
-
-        # Held-out calibration split carved from the training set.
-        perm = torch.randperm(len(train_raw.targets), generator=torch.Generator().manual_seed(seed))
-        cal_idx, train_idx = perm[:cal_size], perm[cal_size:]
-
-        kw = dict(num_cues=num_cues, include_clean=include_clean, binary=binary, noise_std=noise_std)
-        blob = {
-            "train": build_multicue(train_raw.data[train_idx], train_raw.targets[train_idx],
-                                    rho=rho_train, seed=seed, **kw),
-            "cal": build_multicue(train_raw.data[cal_idx], train_raw.targets[cal_idx],
-                                  rho=rho_train, seed=seed + 500, **kw),
-            "test": build_multicue(test_raw.data, test_raw.targets,
-                                   rho=rho_test, seed=seed + 1000, **kw),
-        }
+        kw = dict(severity=severity, noise_std=noise_std, num_cues=num_cues, include_clean=include_clean)
+        full_train = MultiCueMNIST(train_raw, correlation=train_corr, seed=seed, **kw)
+        test = MultiCueMNIST(test_raw, correlation=test_corr, seed=seed + 1000, **kw)
         cache.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(blob, cache)
+        torch.save((full_train, test), cache)
 
-    return tuple(MultiCueMNIST(blob[k], cue_names, binary) for k in ("train", "cal", "test"))
+    split_gen = torch.Generator().manual_seed(seed + 2000)
+    perm = torch.randperm(len(full_train), generator=split_gen).tolist()
+    cal = Subset(full_train, perm[:cal_size])
+    train = Subset(full_train, perm[cal_size:])
+    return train, cal, test
 
 
-def save_preview(dataset: MultiCueMNIST, path: str, per_value: int = 4) -> None:
-    """Grid: one row per cue slice. Binary: `per_value` aligned examples of label 0,
-    then of label 1. Ten-class: one example per cue value 0..9. Last row: clean images."""
+def data_fingerprint(train: Subset, cal: Subset, test: MultiCueMNIST) -> str:
+    """Short hash of images, labels, groups, cue slices and the train/cal split (logged per run)."""
+    full = train.dataset
+    m = hashlib.sha256()
+    for arr in (full.images, full.labels, full.groups, full.slices,
+                test.images, test.labels, test.groups, test.slices):
+        m.update(np.ascontiguousarray(arr.numpy()).tobytes())
+    m.update(np.asarray(train.indices, dtype=np.int64).tobytes())
+    m.update(np.asarray(cal.indices, dtype=np.int64).tobytes())
+    return m.hexdigest()[:16]
+
+
+def save_preview(ds, path: str) -> None:
+    """Grid: one row per cue type, columns = cue values 0..9 (aligned examples, so column v
+    shows digit v); last row: clean images."""
     from torchvision.utils import save_image
 
-    values = [0] * per_value + [1] * per_value if dataset.binary else list(range(10))
+    base, _ = _base_and_indices(ds)
     tiles = []
-    for s in range(1, len(dataset.cue_names) + 1):
-        used: dict[int, int] = {}
-        for v in values:
-            idx = torch.nonzero((dataset.slices == s) & (dataset.cue_values == v)).flatten()
-            k = used.get(v, 0)
-            used[v] = k + 1
-            tiles.append(dataset.images[idx[k]] if len(idx) > k else torch.zeros(3, 28, 28))
-    clean_idx = torch.nonzero(dataset.slices == 0).flatten()[: len(values)]
-    tiles += [dataset.images[i] for i in clean_idx]
-    save_image(torch.stack(tiles).clamp(0, 1), path, nrow=len(values), padding=2, pad_value=0.5)
+    for s in range(1, len(base.cue_names) + 1):
+        for v in range(N_ATTR):
+            idx = torch.nonzero((base.slices == s) & (base.cue_values == v) & base.aligned).flatten()
+            tiles.append(base.images[idx[0]] if len(idx) else torch.zeros(3, 28, 28))
+    clean_idx = torch.nonzero(base.slices == 0).flatten()[:N_ATTR]
+    tiles += [base.images[i] for i in clean_idx]
+    save_image(torch.stack(tiles).clamp(0, 1), path, nrow=N_ATTR, padding=2, pad_value=0.5)
 
 
-def data_fingerprint(train: MultiCueMNIST, cal: MultiCueMNIST, test: MultiCueMNIST) -> str:
-    """Short hash of all images, labels and groups (same idea as Phase 1's). Log it with every
-    run so results from different machines can be checked to use identical data."""
-    import hashlib
-
-    m = hashlib.sha256()
-    for ds in (train, cal, test):
-        for arr in (ds.images, ds.labels, ds.groups):
-            m.update(arr.contiguous().numpy().tobytes())
-    return m.hexdigest()[:16]
+load = load_multicue_mnist    # registry interface (see sae_debias.datasets)

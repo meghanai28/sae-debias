@@ -9,11 +9,13 @@ Each registered module provides:
                   items are (image, label, group) tuples
     data_fingerprint(train, cal, test) -> short hash logged with every run
 
-Phase 1: "colored_mnist" (LfF Colored MNIST). Phase 2 registers its multi-shortcut MNIST here.
+Phase 1: "colored_mnist" (LfF Colored MNIST).
+Phase 2: "multicue_mnist" (the same LfF setup with 5 disjoint cue types; multicue_mnist.py).
 """
 
-from sae_debias.datasets import colored_mnist
+from sae_debias.datasets import colored_mnist, multicue_mnist
 
 DATASETS = {
     "colored_mnist": colored_mnist,
+    "multicue_mnist": multicue_mnist,
 }

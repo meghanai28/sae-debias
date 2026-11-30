@@ -1,156 +1,194 @@
-"""Tests for Multi-Shortcut MNIST. Run from the repo root with:  python -m pytest -v tests/
+"""Tests for Multi-Shortcut MNIST (Phase 2). Run from the repo root:  python -m pytest -v tests/
 
-Most tests use small fake "digits" so they run in about a second. The last test
-loads real MNIST and is skipped automatically if ./data/MNIST isn't there.
-Tests marked with both modes run once for binary labels and once for 10-class.
+Fast tests build a small fake MNIST; tests marked `needs_mnist` use the real data and are
+skipped if ./data/MNIST isn't there.
 """
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
 
-from sae_debias.datasets.multicue_mnist import (
-    BINARY_STYLES,
-    CUE_NAMES,
-    RENDERERS,
-    build_multicue,
-    data_fingerprint,
-    load_multicue_mnist,
-)
+from sae_debias.datasets import DATASETS
+from sae_debias.datasets import multicue_mnist as mc
+from sae_debias.datasets.colored_mnist import ColoredMNIST
 
-N = 20_000
-MODES = pytest.mark.parametrize("binary", [True, False], ids=["binary", "ten_class"])
+N = 6_000
+needs_mnist = pytest.mark.skipif(not Path("data/MNIST").exists(), reason="MNIST not downloaded")
 
 
 @pytest.fixture(scope="module")
 def fake():
+    """A fake MNIST split: random uint8 'digits' with balanced labels."""
     g = torch.Generator().manual_seed(0)
-    digits = (torch.rand(N, 28, 28, generator=g) * 255).to(torch.uint8)
-    labels = torch.randint(0, 10, (N,), generator=g)
-    return digits, labels
+    data = (torch.rand(N, 28, 28, generator=g) * 255).to(torch.uint8)
+    targets = torch.arange(N) % 10
+    return SimpleNamespace(data=data, targets=targets)
 
 
-def build(fake, rho=0.995, seed=0, include_clean=True, binary=True):
-    digits, labels = fake
-    return build_multicue(digits, labels, rho=rho, num_cues=5,
-                          include_clean=include_clean, seed=seed, binary=binary)
+@pytest.fixture(scope="module")
+def ds(fake):
+    return mc.MultiCueMNIST(fake, correlation=0.98, seed=0)
 
 
-# 1. Basic shape and value checks: the CNN expects [N,3,28,28] floats in [0,1].
-@MODES
-def test_shapes_and_range(fake, binary):
-    out = build(fake, binary=binary)
-    assert out["images"].shape == (N, 3, 28, 28)
-    assert out["images"].min() >= 0 and out["images"].max() <= 1
-    assert out["labels"].dtype == torch.long
+# --- Registry and interface -------------------------------------------------------------
+
+# 1. Registered like colored_mnist, with every field the shared CLI reads.
+def test_registry_interface():
+    mod = DATASETS["multicue_mnist"]
+    assert mod is mc
+    assert (mod.NUM_CLASSES, mod.N_ATTR) == (10, 10)
+    assert callable(mod.load) and callable(mod.data_fingerprint) and isinstance(mod.NAME, str)
 
 
-# 2. Binary labels follow the Phase 1 convention: digit < 5 -> 1, else 0.
-def test_binary_label_rule(fake):
-    out = build(fake, binary=True)
-    assert torch.equal(out["labels"], (out["digits"] < 5).long())
-    assert set(out["labels"].unique().tolist()) == {0, 1}
+# 2. Items are (image [3,28,28] in [0,1], label 0..9, group) like ColoredMNIST.
+def test_items_and_range(ds):
+    x, y, g = ds[0]
+    assert x.shape == (3, 28, 28) and 0 <= int(y) <= 9
+    assert ds.images.min() >= 0 and ds.images.max() <= 1
 
 
-# 3. The core property: train cues agree with the label ~rho of the time.
-@MODES
-def test_train_alignment_matches_rho(fake, binary):
-    out = build(fake, rho=0.95, binary=binary)
-    cued = out["slices"] > 0
-    frac = out["aligned"][cued].float().mean().item()
-    assert abs(frac - 0.95) < 0.01, frac
+# --- Correlation (the shortcut itself) ---------------------------------------------------
+
+# 3. Train/cal: cues match the label for ~98% of cued images (LfF's allocation).
+def test_train_correlation(ds):
+    cued = ds.slices > 0
+    assert abs(ds.aligned[cued].float().mean().item() - 0.98) < 0.01
 
 
-# 4. Test split: only ~10% aligned, so the shortcut mostly points the wrong way.
-@MODES
-def test_test_split_mostly_conflicting(fake, binary):
-    out = build(fake, rho=0.10, binary=binary)
-    cued = out["slices"] > 0
-    frac = out["aligned"][cued].float().mean().item()
-    assert abs(frac - 0.10) < 0.01, frac
+# 4. Test: correlation 0.1 means every cue value equally likely -> ~10% aligned.
+def test_test_split_uniform(fake):
+    test = mc.MultiCueMNIST(fake, correlation=0.10, seed=1)
+    cued = test.slices > 0
+    assert abs(test.aligned[cued].float().mean().item() - 0.10) < 0.02
 
 
-# 5. Conflicting examples must never accidentally match the label.
-@MODES
-def test_conflicting_cue_never_equals_label(fake, binary):
-    out = build(fake, rho=0.5, binary=binary)
-    conflict = (out["slices"] > 0) & ~out["aligned"]
-    assert (out["cue_values"][conflict] != out["labels"][conflict]).all()
+# 5. Cue values use LfF's exact allocation, the same one Phase 1's colors use.
+def test_cue_values_match_lff_allocation(fake, ds):
+    lff = ColoredMNIST(fake, correlation=0.98, seed=0).colors
+    cued = ds.slices > 0
+    assert torch.equal(ds.cue_values[cued], lff[cued])
 
 
-# 6. Group IDs follow the documented formula: group = 2*slice + aligned.
-@MODES
-def test_group_formula(fake, binary):
-    out = build(fake, binary=binary)
-    assert torch.equal(out["groups"], 2 * out["slices"] + out["aligned"].long())
-    clean = out["slices"] == 0
-    assert (out["groups"][clean] == 0).all()
-    assert (out["cue_values"][clean] == -1).all()
+# --- Groups ------------------------------------------------------------------------------
+
+# 6. Groups follow the registry rule: group = N_ATTR * digit + cue value.
+def test_group_formula(ds):
+    cued = ds.slices > 0
+    assert torch.equal(ds.groups[cued], 10 * ds.labels[cued] + ds.cue_values[cued])
 
 
-# 7. Clean images carry no cue: all 3 channels are identical gray.
-def test_clean_slice_is_plain_gray(fake):
-    img = build(fake)["images"]
-    img = img[build(fake)["slices"] == 0]
-    assert torch.equal(img[:, 0], img[:, 1]) and torch.equal(img[:, 1], img[:, 2])
+# 7. Clean images go to their digit's matched cell and carry no cue value.
+def test_clean_images_in_matched_cell(ds):
+    clean = ds.slices == 0
+    assert torch.equal(ds.groups[clean], 11 * ds.labels[clean])
+    assert (ds.cue_values[clean] == -1).all() and not ds.aligned[clean].any()
 
 
-# 8. Slices are roughly balanced (6 slices -> ~1/6 each).
-def test_slices_roughly_balanced(fake):
-    counts = torch.bincount(build(fake)["slices"], minlength=6).float() / N
-    assert ((counts - 1 / 6).abs() < 0.02).all(), counts
+# --- Cues ----------------------------------------------------------------------------------
+
+# 8. Tint is exactly Phase 1's LfF coloring (same palette, jitter and quantization).
+def test_tint_matches_phase1_formula(fake):
+    raw = fake.data[:50].float()
+    v = torch.arange(50) % 10
+    g1, g2 = torch.Generator().manual_seed(7), torch.Generator().manual_seed(7)
+    ours = mc.RENDERERS["tint"](raw, v, g1, 4)
+    jitter = 0.005 * torch.randn(50, 3, 1, 1, generator=g2)
+    color = (mc.LFF_COLORS[v].view(50, 3, 1, 1) + jitter).clamp(0, 1)
+    assert torch.equal(ours, torch.floor(color * raw.unsqueeze(1)) / 255.0)
 
 
-# 9. include_clean=False means no slice 0 at all.
-def test_no_clean_slice_option(fake):
-    assert (build(fake, include_clean=False)["slices"] > 0).all()
-
-
-# 10. Same seed -> identical data; different seed -> different data (reproducibility).
-def test_seed_determinism(fake):
-    a, b, c = build(fake, seed=3), build(fake, seed=3), build(fake, seed=4)
-    assert torch.equal(a["images"], b["images"])
-    assert not torch.equal(a["slices"], c["slices"])
-
-
-# 11. Every cue's 10 render styles look different. If two looked identical,
-#     the model couldn't tell them apart and the cue would be a weaker shortcut.
-@pytest.mark.parametrize("name", CUE_NAMES)
-def test_cue_styles_are_distinguishable(name):
-    blank = torch.zeros(10, 28, 28) + (0.5 if name == "tint" else 0.0)
-    flat = RENDERERS[name](blank, torch.arange(10)).flatten(1)
+# 9. Each cue's 10 values look different (otherwise that cue is a weaker shortcut).
+@pytest.mark.parametrize("name", mc.CUE_NAMES)
+def test_cue_values_distinguishable(name):
+    raw = torch.full((10, 28, 28), 128.0) if name == "tint" else torch.zeros(10, 28, 28)
+    flat = mc.RENDERERS[name](raw, torch.arange(10), torch.Generator().manual_seed(0), 4).flatten(1)
     for i in range(10):
         for j in range(i + 1, 10):
-            assert not torch.allclose(flat[i], flat[j]), f"{name}: styles {i} and {j} look identical"
+            assert not torch.allclose(flat[i], flat[j]), f"{name}: values {i} and {j} look identical"
 
 
-# 12. Binary mode uses two DIFFERENT styles per cue.
-@pytest.mark.parametrize("name", CUE_NAMES)
-def test_binary_styles_differ(name):
-    a, b = BINARY_STYLES[name]
-    assert a != b
+# 10. A cue competes with the digit, it never erases it: every digit pixel survives.
+@pytest.mark.parametrize("name", ["patch", "border", "stripes", "dots"])
+def test_cues_never_erase_the_digit(fake, name):
+    raw = fake.data[:200].float()
+    out = mc.RENDERERS[name](raw, torch.arange(200) % 10)
+    assert (out[:, 0] >= raw / 255.0).all()
 
 
-# 13. Gaussian input noise: changes pixels, but leaves labels/cues/groups untouched.
-def test_input_noise(fake):
-    digits, labels = fake
-    kw = dict(rho=0.98, num_cues=5, include_clean=True, seed=0)
-    plain = build_multicue(digits, labels, noise_std=0.0, **kw)
-    noisy = build_multicue(digits, labels, noise_std=0.3, **kw)
-    assert torch.equal(plain["groups"], noisy["groups"])
-    resid = (noisy["images"] - plain["images"]).std().item()
-    assert abs(resid - 0.3) < 0.01, resid
+# 11. Clean images are plain gray (no color, no overlay).
+def test_clean_slice_is_plain_gray(ds, fake):
+    clean = torch.nonzero(ds.slices == 0).flatten()
+    assert torch.equal(ds.images[clean], (fake.data[clean].float() / 255).unsqueeze(1).repeat(1, 3, 1, 1))
 
 
-# 14. Integration: real MNIST, real splits. Checks sizes, labels, and caching.
-@pytest.mark.skipif(not Path("data/MNIST").exists(), reason="MNIST not downloaded")
-def test_real_mnist_splits():
-    train, cal, test = load_multicue_mnist("./data", seed=0)
+# --- Options --------------------------------------------------------------------------------
+
+# 12. Slices are roughly balanced (6 slices -> ~1/6 each).
+def test_slices_balanced(ds):
+    counts = torch.bincount(ds.slices, minlength=6).float() / N
+    assert ((counts - 1 / 6).abs() < 0.03).all(), counts
+
+
+# 13. Fewer cues and no clean slice both work.
+def test_num_cues_and_no_clean(fake):
+    three = mc.MultiCueMNIST(fake, num_cues=3, seed=0)
+    assert int(three.slices.max()) == 3 and three.cue_names == mc.CUE_NAMES[:3]
+    assert (mc.MultiCueMNIST(fake, include_clean=False, seed=0).slices > 0).all()
+
+
+# 14. Same seed -> identical data; different seed -> different data.
+def test_seed_determinism(fake):
+    a, b = mc.MultiCueMNIST(fake, seed=3), mc.MultiCueMNIST(fake, seed=3)
+    c = mc.MultiCueMNIST(fake, seed=4)
+    assert torch.equal(a.images, b.images) and not torch.equal(a.slices, c.slices)
+
+
+# 15. cue_info follows nested Subsets (like the score/stop halves of cal) in item order.
+def test_cue_info_through_nested_subsets(ds):
+    from torch.utils.data import Subset
+
+    inner = Subset(ds, [5, 9, 2, 7])
+    outer = Subset(inner, [3, 0])            # -> ds items 7, 5
+    info = mc.cue_info(outer)
+    assert torch.equal(info["slices"], ds.slices[[7, 5]])
+    assert torch.equal(info["labels"], ds.labels[[7, 5]])
+
+
+# --- Real MNIST: splits and fingerprint ------------------------------------------------------
+
+# 16. Sizes, and train/cal never share an image (no leakage).
+@needs_mnist
+def test_real_splits_disjoint():
+    train, cal, test = mc.load("./data", 0)
     assert (len(train), len(cal), len(test)) == (50_000, 10_000, 10_000)
-    assert train.num_classes == 2
-    x, y, g = train[0]
-    assert x.shape == (3, 28, 28) and int(y) in (0, 1)
-    train2, cal2, test2 = load_multicue_mnist("./data", seed=0)   # second load hits the cache
-    assert torch.equal(train.images, train2.images)
-    assert data_fingerprint(train, cal, test) == data_fingerprint(train2, cal2, test2)
+    assert not set(train.indices) & set(cal.indices)
+
+
+# 17. Score/stop halves of cal (core.stopping) are disjoint and the stop half is unshuffled.
+@needs_mnist
+def test_score_stop_halves():
+    from torch.utils.data import SequentialSampler
+
+    from sae_debias.core.stopping import split_cal_dataset
+
+    _, cal, _ = mc.load("./data", 0)
+    score, stop = split_cal_dataset(cal, seed=0)
+    assert not set(score.dataset.indices) & set(stop.dataset.indices)
+    assert isinstance(stop.sampler, SequentialSampler)
+
+
+# 18. Test WGA is well defined: all 100 cells exist and each has enough images.
+@needs_mnist
+def test_test_cells_big_enough():
+    _, _, test = mc.load("./data", 0)
+    _, counts = torch.unique(test.groups, return_counts=True)
+    assert len(counts) == 100 and counts.min() >= 40, counts.min()
+
+
+# 19. Fingerprint: stable on reload (cache), different for another seed.
+@needs_mnist
+def test_fingerprint():
+    a, b, c = mc.load("./data", 0), mc.load("./data", 0), mc.load("./data", 1)
+    assert mc.data_fingerprint(*a) == mc.data_fingerprint(*b) != mc.data_fingerprint(*c)
