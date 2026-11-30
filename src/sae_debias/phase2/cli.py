@@ -4,6 +4,8 @@ Examples (run from the repo root):
   python -m sae_debias.phase2.cli train-erm --seed 0      # train + cache ERM, print per-cue table
   python -m sae_debias.phase2.cli stop --seeds 0          # Track 1: pruning + stopping rules
   python -m sae_debias.phase2.cli stop --seeds 0-7        # all seeds
+  python -m sae_debias.phase2.cli track2 --seeds 0        # Track 2: direction projection + baselines
+  python -m sae_debias.phase2.cli jtt --seeds 0           # JTT reference (full retraining, slow)
 
 `stop` runs the SAME Track 1 code as `phase1.cli stop` (same methods, rules, cross-layer
 unit ranking over conv1/conv2/hidden, per-layer controls, score/stop halves of cal, SAE
@@ -30,6 +32,11 @@ import torch
 import typer
 from torch.utils.data import DataLoader
 
+from sae_debias.baselines.all_tracks.jtt import jtt as run_jtt
+from sae_debias.baselines.track2.afr import afr_sweep, install_afr
+from sae_debias.baselines.track2.dfr import dfr as run_dfr
+from sae_debias.baselines.track2.leace import apply_leace
+from sae_debias.baselines.track2.neurontune import neurontune as run_neurontune
 from sae_debias.core.device import environment_info, pick_device
 from sae_debias.core.eval import evaluate_model
 from sae_debias.core.protocol import set_seed
@@ -41,12 +48,27 @@ from sae_debias.models.train import train_erm
 from sae_debias.track1.pruning import SCORERS
 from sae_debias.track1.stopping import iterative_prune_with_stopping, prune_along_ranking, ranking_from_scores
 from sae_debias.track1.units import apply_pruned, describe, parse_layers, total_units
+from sae_debias.track2.directions import FINDERS
+from sae_debias.track2.projection import RankEditor, project_with_stopping
 
 app = typer.Typer(help="Multi-Shortcut MNIST (Phase 2) experiments")
 
 # Same as phase1.cli (DCWP is disabled there too; "random" is the control).
 STOP_METHODS = ("sae_guided", "oneshot_gradient", "iterative_gradient", "magnitude", "random")
 _RANDOM_SEED_OFFSET = 4000   # same as phase1.cli
+
+# Track 2: same methods and baselines as phase1.cli (see its TRACK2_* comments). Phase 2 changes
+# only the LEACE oracle: it erases ALL cue types jointly (one one-hot block per cue type), and
+# `leace@<cue>` rows (--leace-per-cue) erase one cue type at a time to show interference.
+TRACK2_METHODS = ("sae", "mistake_pca", "mean_diff", "random")
+TRACK2_BASELINES = {
+    "afr": "group_labels_for_selection",
+    "afr_label_free": "label_free",
+    "neurontune": "label_free",
+    "dfr": "group_labels_reference",
+    "leace_oracle": "concept_labels_oracle",
+}
+TRACK2_ALL = TRACK2_METHODS + tuple(TRACK2_BASELINES)
 
 
 # ----------------------------------------------------------------------------
@@ -360,6 +382,266 @@ def stop(
                        noise_std=noise_std, epochs=epochs, lr=lr, sae_latent_dim=sae_latent_dim, sae_k=sae_k,
                        sae_epochs=sae_epochs, sae_recipe=sae_recipe, sae_rule=sae_rule, data_dir=data_dir,
                        out_dir=out_dir, device=device)
+
+
+# ----------------------------------------------------------------------------
+# Track 2: direction projection + baselines (mirrors phase1.cli track2)
+# ----------------------------------------------------------------------------
+
+def cue_concept_matrix(info: dict, cues=None) -> torch.Tensor:
+    """Concept labels for the LEACE oracle: one one-hot block of N_ATTR columns per cue type.
+    Row i has a 1 in block s at column cue_value when image i carries cue type s; clean images
+    (and images of cue types not in `cues`) are all-zero. Order = dataset item order."""
+    names = list(info["cue_names"])
+    keep = names if cues is None else list(cues)
+    Z = torch.zeros(len(info["slices"]), len(keep) * mc.N_ATTR)
+    for b, name in enumerate(keep):
+        s = names.index(name) + 1
+        rows = torch.nonzero(info["slices"] == s).flatten()
+        Z[rows, b * mc.N_ATTR + info["cue_values"][rows]] = 1.0
+    return Z
+
+
+def _track2_one_seed(*, seed, rule_list, method_list, max_rank, center, recalibrate, patience, leace_per_cue,
+                     num_cues, train_corr, severity, noise_std, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
+                     sae_recipe, sae_rule, data_dir, out_dir, device) -> Path:
+    model, erm_report, (train_set, cal_set, test_set) = load_or_train_erm(
+        seed=seed, num_cues=num_cues, train_corr=train_corr, severity=severity, noise_std=noise_std,
+        epochs=epochs, lr=lr, data_dir=data_dir, out_dir=out_dir, device=device)
+    set_seed(seed)
+    test_loader = DataLoader(test_set, batch_size=256, shuffle=False)
+    test_info = mc.cue_info(test_set)
+    baseline = evaluate_model(model, test_loader, device=device)
+    base_acc = baseline["overall_acc"]
+
+    typer.echo(f"[track2] seed {seed}: training SAE ...")
+    acts, _, _ = hidden_activations(model, DataLoader(train_set, batch_size=256, shuffle=False), device=device)
+    sae, sae_info = train_topk_sae(acts, latent_dim=sae_latent_dim, k=sae_k, epochs=sae_epochs, lr=1e-3,
+                                   seed=seed, device=device, recipe=sae_recipe)
+
+    score_loader, stop_loader = split_cal_dataset(cal_set, seed=seed)
+    score_info = mc.cue_info(score_loader.dataset)
+    fresh = lambda: _fresh_copy(model, device)  # noqa: E731
+
+    def evaluate(m):
+        metrics = evaluate_model(m, test_loader, device=device, baseline_clean_acc=base_acc)
+        return {**cue_readout(test_info, metrics["per_example_correct"]), **metrics}
+
+    jobs = list(method_list)
+    if leace_per_cue and "leace_oracle" in method_list:
+        jobs += [f"leace@{cue}" for cue in test_info["cue_names"]]
+
+    summaries, results, afr_cache = [], [], {}
+    for name in jobs:
+        typer.echo(f"[track2] seed {seed}: {name}")
+        if name in TRACK2_BASELINES or name.startswith("leace@"):
+            supervision = TRACK2_BASELINES.get(name, "concept_labels_oracle")
+            if name in ("afr", "afr_label_free"):
+                if "sweep" not in afr_cache:   # one training sweep serves both selection rules
+                    afr_cache["sweep"] = afr_sweep(fresh(), score_loader, stop_loader, device=device)
+                res = install_afr(fresh(), afr_cache["sweep"],
+                                  selection="val_wga" if name == "afr" else "label_free")
+            elif name == "neurontune":
+                res = run_neurontune(fresh(), score_loader, stop_loader, n_classes=mc.NUM_CLASSES,
+                                     seed=seed, device=device)
+            elif name == "dfr":
+                scaler_loader = DataLoader(train_set, batch_size=512, shuffle=False)
+                res = run_dfr(fresh(), score_loader, stop_loader, scaler_loader, n_classes=mc.NUM_CLASSES,
+                              seed=seed, device=device)
+            else:  # leace_oracle (all cue types jointly) or leace@<cue> (one cue type)
+                cues = None if name == "leace_oracle" else [name.split("@", 1)[1]]
+                res = apply_leace(fresh(), score_loader, concept_matrix=cue_concept_matrix(score_info, cues),
+                                  recalibrate=recalibrate, seed=seed, device=device,
+                                  concept_name="all_cues" if cues is None else cues[0])
+            extra = {k: v for k, v in res.get("extra", {}).items() if k != "configs"}
+            summaries.append({"method": name, "family": "track2_baseline", "supervision": supervision,
+                              **extra, "configs": res.get("extra", {}).get("configs")})
+            results.append({"method": name, "family": "track2_baseline", "supervision": supervision,
+                            "rule": extra.get("selection", "oracle"), "seed": seed,
+                            "rank": int(res["budget_used"]), "rule_fired": None, "meta": res["meta"],
+                            "trajectory": None, **evaluate(res["model"])})
+            continue
+
+        # 1. Directions from the score half (label-free).
+        D = FINDERS[name](fresh(), score_loader, device, sae=sae, max_rank=max_rank, seed=seed, rule=sae_rule)
+
+        # 2. Test sweep over every rank with the per-cue readout (reference only: test labels).
+        editor = RankEditor(fresh(), D, score_loader, center=center, recalibrate=recalibrate, device=device)
+        sweep = []
+        for r in range(min(max_rank, editor.max_rank) + 1):
+            editor.set_rank(r)
+            m = evaluate(editor.model)
+            sweep.append({"rank": r, **{k: m[k] for k in ("overall_acc", "wga", "group_accs", "clean_acc_drop",
+                                                          "clean_acc", "cue_aligned_acc", "cue_conflict_acc",
+                                                          "cue_gaps")}})
+        oracle = max(sweep, key=lambda row: row["wga"])
+        family, supervision = "track2_method", ("control" if name == "random" else "label_free")
+        summaries.append({"method": name, "family": family, "supervision": supervision,
+                          "n_directions": int(D.shape[0]), "directions": D.tolist(), "test_sweep": sweep,
+                          "oracle_rank": oracle["rank"], "oracle_wga": oracle["wga"],
+                          "oracle_note": "Best rank by TEST worst-group accuracy (uses group labels). Reference only."})
+
+        # 3. Each stopping rule picks the rank on the stop half only.
+        for rule in rule_list:
+            res = project_with_stopping(fresh(), D, score_loader, stop_loader, rule, max_rank=max_rank,
+                                        center=center, recalibrate=recalibrate, patience=patience,
+                                        device=device, method_name=name)
+            results.append({"method": name, "family": family, "supervision": supervision, "rule": rule,
+                            "seed": seed, "rank": res["budget_used"], "rule_fired": res["extra"]["rule_fired"],
+                            "meta": res["meta"], "trajectory": res["extra"]["trajectory"],
+                            **evaluate(res["model"])})
+
+    folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std) / "track2"
+    folder.mkdir(parents=True, exist_ok=True)
+    suffix = ("_center" if center else "") + ("_recal" if recalibrate else "")
+    record = {
+        "phase": 2, "seed": seed, "device": device, "env": environment_info(device),
+        "baseline": baseline, "baseline_cues": cue_readout(test_info, baseline["per_example_correct"]),
+        "erm": erm_report,
+        "sae_info": {"latent_dim": sae_latent_dim, "k": sae_k, "epochs": sae_epochs, "lr": 1e-3,
+                     "recipe": sae_info["recipe"], "n_train_activations": sae_info["n_train_activations"],
+                     "health": sae_info["health"], "history": sae_info["history"]},
+        "data": {"dataset": "multicue_mnist", "name": mc.NAME, "n_classes": mc.NUM_CLASSES, "n_attr": mc.N_ATTR,
+                 "cues": list(test_info["cue_names"]), "train_corr": train_corr, "test_corr": 0.10,
+                 "severity": severity, "noise_std": noise_std, "cal_size": len(cal_set),
+                 "fingerprint": mc.data_fingerprint(train_set, cal_set, test_set)},
+        "split_sizes": {"train": len(train_set), "cal": len(cal_set), "score": len(score_loader.dataset),
+                        "stop": len(stop_loader.dataset), "test": len(test_set)},
+        "score_half_mistake_mix": mistake_mix(model, score_loader, score_info, device),
+        "settings": {"rules": rule_list, "methods": jobs, "max_rank": max_rank, "sae_rule": sae_rule,
+                     "center": center, "recalibrate": recalibrate, "patience": patience, "tol": DEFAULT_TOL},
+        "methods": summaries,
+        "results": results,
+    }
+    log_file = folder / f"track2_seed{seed}{suffix}.json"
+    log_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
+
+    # Console summary.
+    b = record["baseline_cues"]
+    typer.echo(f"\nSeed {seed} unedited: acc={baseline['overall_acc']:.3f} wga={baseline['wga']:.3f} "
+               f"clean={b['clean_acc']:.3f} | cue gaps (pts): {_gaps_str(b['cue_gaps'])}")
+    typer.echo(f"Score-half mistakes by slice (analysis only): {record['score_half_mistake_mix']}")
+    typer.echo(f"\nTest sweep (reference) by rank:\n{'method':<14}{'rank':>5}{'wga':>7}{'clean':>7}   cue gaps (pts)")
+    for s in summaries:
+        for row in s.get("test_sweep", []):
+            if row["rank"] in (0, 1, 2, 4, 8):
+                typer.echo(f"{s['method']:<14}{row['rank']:>5}{row['wga']:>7.3f}{row['clean_acc']:>7.3f}   "
+                           f"{_gaps_str(row['cue_gaps'])}")
+    typer.echo(f"\nResults:\n{'method':<16}{'rule':<22}{'rank':>5}{'acc':>7}{'wga':>7}{'clean':>7}   cue gaps (pts)")
+    for r in results:
+        typer.echo(f"{r['method']:<16}{str(r['rule']):<22}{r['rank']:>5}{r['overall_acc']:>7.3f}{r['wga']:>7.3f}"
+                   f"{r['clean_acc']:>7.3f}   {_gaps_str(r['cue_gaps'])}")
+    typer.echo(f"Saved {log_file}")
+    return log_file
+
+
+@app.command("track2")
+def track2(
+    seeds: str = typer.Option("0", help="'0', '0,2' or '0-7'"),
+    rules: str = ",".join(RULES),
+    methods: str = ",".join(TRACK2_ALL),
+    max_rank: int = 8,
+    center: bool = False,
+    recalibrate: bool = typer.Option(True, help="refit the classifier bias after each edit (class labels "
+                                                "only); on by default, as in the Phase 1 sweep"),
+    leace_per_cue: bool = typer.Option(True, help="also run leace@<cue>: erase one cue type at a time"),
+    patience: int = 2,
+    num_cues: int = 5,
+    train_corr: float = 0.98,
+    color_severity: int = 4,
+    noise_std: float = 0.0,
+    epochs: int = 20,
+    lr: float = 1e-3,
+    sae_latent_dim: int = 512,
+    sae_k: int = 16,
+    sae_epochs: int = 30,
+    sae_recipe: str = "topk_auxk",
+    sae_rule: str = "attribution",
+    data_dir: str = "./data",
+    out_dir: str = "./runs",
+    device: str = "auto",
+    skip_existing: bool = True,
+) -> None:
+    """Track 2 on Multi-Shortcut MNIST: direction projection (sae, mistake_pca, mean_diff, random) x
+    every stopping rule, plus the Track 2 baselines, with the per-cue readout at every rank.
+    Same procedure as phase1.cli track2; reuses the cached ERM model from `train-erm` / `stop`.
+    The LEACE oracle erases all cue types jointly; leace@<cue> rows erase one cue type each."""
+    rule_list = _parse_list(rules, RULES, "rules")
+    method_list = _parse_list(methods, TRACK2_ALL, "methods")
+    device = pick_device(device)
+    suffix = ("_center" if center else "") + ("_recal" if recalibrate else "")
+    for seed in _parse_seeds(seeds):
+        target = (run_dir(out_dir, num_cues, train_corr, color_severity, noise_std) / "track2"
+                  / f"track2_seed{seed}{suffix}.json")
+        if skip_existing and target.exists():
+            typer.echo(f"[track2] seed {seed}: {target} exists, skipping (--no-skip-existing to rerun)")
+            continue
+        _track2_one_seed(seed=seed, rule_list=rule_list, method_list=method_list, max_rank=max_rank,
+                         center=center, recalibrate=recalibrate, patience=patience, leace_per_cue=leace_per_cue,
+                         num_cues=num_cues, train_corr=train_corr, severity=color_severity, noise_std=noise_std,
+                         epochs=epochs, lr=lr, sae_latent_dim=sae_latent_dim, sae_k=sae_k, sae_epochs=sae_epochs,
+                         sae_recipe=sae_recipe, sae_rule=sae_rule, data_dir=data_dir, out_dir=out_dir,
+                         device=device)
+
+
+# ----------------------------------------------------------------------------
+# JTT reference (all tracks; full retraining, slow)
+# ----------------------------------------------------------------------------
+
+@app.command("jtt")
+def jtt_cmd(
+    seeds: str = typer.Option("0", help="'0', '0,2' or '0-7'"),
+    t_grid: str = "1,2",
+    up_weights: str = "20,50,100",
+    num_cues: int = 5,
+    train_corr: float = 0.98,
+    color_severity: int = 4,
+    noise_std: float = 0.0,
+    epochs: int = 20,
+    lr: float = 1e-3,
+    data_dir: str = "./data",
+    out_dir: str = "./runs",
+    device: str = "auto",
+    skip_existing: bool = True,
+) -> None:
+    """JTT (Liu et al., 2021) on Multi-Shortcut MNIST, same procedure as phase1.cli jtt, plus the per-cue
+    readout. Same data, cal split and test set as `stop` / `track2` for each seed."""
+    device = pick_device(device)
+    ts = [int(v) for v in t_grid.split(",") if v.strip()]
+    ups = [int(v) for v in up_weights.split(",") if v.strip()]
+    folder = run_dir(out_dir, num_cues, train_corr, color_severity, noise_std) / "baselines"
+    folder.mkdir(parents=True, exist_ok=True)
+    for seed in _parse_seeds(seeds):
+        log_file = folder / f"jtt_seed{seed}.json"
+        if skip_existing and log_file.exists():
+            typer.echo(f"[jtt] seed {seed}: {log_file} exists, skipping (--no-skip-existing to rerun)")
+            continue
+        set_seed(seed)
+        train_set, cal_set, test_set = mc.load(data_dir, seed, train_corr=train_corr, severity=color_severity,
+                                               noise_std=noise_std, num_cues=num_cues)
+        _, stop_loader = split_cal_dataset(cal_set, seed=seed)
+        test_loader = DataLoader(test_set, batch_size=256, shuffle=False)
+        typer.echo(f"[jtt] seed {seed}: {len(ts) * len(ups)} stage-2 runs of {epochs} epochs on {device} ...")
+        res = run_jtt(lambda: ShortcutCNN(num_classes=mc.NUM_CLASSES), train_set, stop_loader,
+                      t_grid=ts, up_weights=ups, epochs=epochs, lr=lr, seed=seed, device=device)
+        metrics = evaluate_model(res["model"], test_loader, device=device)
+        cues = cue_readout(mc.cue_info(test_set), metrics["per_example_correct"])
+        record = {
+            "phase": 2, "seed": seed, "device": device, "env": environment_info(device),
+            "data": {"dataset": "multicue_mnist", "name": mc.NAME, "cues": list(mc.cue_info(test_set)["cue_names"]),
+                     "train_corr": train_corr, "severity": color_severity, "noise_std": noise_std,
+                     "fingerprint": mc.data_fingerprint(train_set, cal_set, test_set)},
+            "settings": {"t_grid": ts, "up_weights": ups, "epochs": epochs, "lr": lr},
+            "results": [{"method": "jtt", "family": "all_tracks_reference", "supervision": "group_labels_reference",
+                         "rule": "group_labeled_wga", "seed": seed, "meta": res["meta"], **res["extra"],
+                         **cues, **metrics}],
+        }
+        log_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
+        sel = res["extra"]["selected"]
+        typer.echo(f"JTT seed {seed}: T={sel['T']} up_weight={sel['up_weight']} epoch={sel['epoch']} | "
+                   f"acc={metrics['overall_acc']:.3f} wga={metrics['wga']:.3f} clean={cues['clean_acc']:.3f} | "
+                   f"cue gaps (pts): {_gaps_str(cues['cue_gaps'])}")
+        typer.echo(f"Saved {log_file}")
 
 
 if __name__ == "__main__":
