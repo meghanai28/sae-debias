@@ -153,6 +153,25 @@ Removing `span(D[:rank])` (orthonormalized with QR, so overlapping SAE direction
 
 Note for the writeup: in this 2-layer CNN the edit sits on the last hidden layer, so folding it makes it a change to the classifier weights (`modifies_backbone=False` in the result metadata). In deeper models the same fold edits the next layer's weights.
 
+## Track 2: DFR on inferred groups (label-free head retraining)
+
+Instructor feedback: most methods that remove spurious correlations first split the data into
+bias-aligned vs bias-conflicting examples, so we may use such a split too, as long as it is
+inferred without group labels. `dfr_inferred` does that and then runs the DFR procedure on the split:
+
+- `core/groups.py` (shared, reusable by any track or phase): the SAE features with positive
+  attribution on calibration mistakes each get an owner class (the class that activates them
+  most). An example is **conflicting** when its harmful features vote for a class other than its
+  label. Pseudo-group = `2 * label + conflicting` (20 groups, not the 100 sparse color cells).
+- `track2/dfr_inferred.py`: DFR(Val) with those pseudo-groups in place of group labels. C is
+  chosen by worst pseudo-group accuracy on the stop half. `--group-balance upsample` (default) gives
+  every pseudo-group equal weight by drawing with replacement; `subsample` is the official DFR rule.
+
+Rows added to `track2`: `dfr_inferred` (SAE groups, label-free), `dfr_inferred_errors` (ablation:
+groups = ERM right/wrong) and `dfr_oracle_coarse` (reference: the TRUE aligned/conflicting split,
+same 20 groups). Each run logs pseudo-group precision/recall against the true split under
+`grouping_quality` (diagnostic only), and `summarize` adds a pseudo-group quality table.
+
 ## Baselines
 
 Published baselines live in `src/sae_debias/baselines/`, split by which comparison they belong to. Each module was checked against the authors' official code (repo and file named in its docstring). Every method fits on the **score** half of calibration and selects hyperparameters/checkpoints on the **stop** half only (JTT trains on the train split and selects on the stop half), so no method gets extra tuning data. Each result row carries a `family` and a `supervision` tag.

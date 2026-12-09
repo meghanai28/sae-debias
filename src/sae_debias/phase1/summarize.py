@@ -340,7 +340,8 @@ def track2_section(variant: str, runs: List[dict], data: Dict[str, object], csv_
     for (name, rule), rr in order:
         family = rr[0].get("family", "track2_method")
         supervision = rr[0].get("supervision", "control" if name == "random" else "label_free")
-        size = _num([r["rank"] for r in rr]) if family == "track2_method" else "-"
+        ranks = [r.get("rank") for r in rr]
+        size = _num(ranks) if family == "track2_method" and None not in ranks else "-"
         rows.append([family, supervision, name, rule, size, _pct([r["overall_acc"] for r in rr]),
                      _pct([r["wga"] for r in rr]), *_group_cells(rr)])
         for r in rr:
@@ -352,6 +353,19 @@ def track2_section(variant: str, runs: List[dict], data: Dict[str, object], csv_
         rows.append(["all_tracks_reference", jr[0].get("supervision", "group_labels_reference"), "jtt", jr[0]["rule"], "-",
                      _pct([r["overall_acc"] for r in jr]), _pct([r["wga"] for r in jr]), *_group_cells(jr)])
         ci_rows.append(["jtt", jr[0]["rule"], _paired(_by_seed(jr), base), "-"])
+    # Pseudo-group quality for the label-free grouping methods (diagnostic; compares to TRUE groups)
+    gq_rows = []
+    for (name, rule), rr in order:
+        qs = [r["grouping_quality"]["stop"] for r in rr if r.get("grouping_quality")]
+        if qs:
+            gq_rows.append([name, len(qs), _num([q["n_true_conflicting"] for q in qs]),
+                            _num([q["n_pred_conflicting"] for q in qs]), _pct([q["precision"] for q in qs]),
+                            _pct([q["recall"] for q in qs]), _pct([q["f1"] for q in qs])])
+    if gq_rows:
+        out += ["**Pseudo-group quality on the stop half** (inferred aligned/conflicting vs the TRUE split; "
+                "diagnostic only, never used for fitting or selection)", "",
+                _table(["method", "seeds", "true conflicting", "predicted conflicting", "precision %",
+                        "recall %", "F1 %"], gq_rows), ""]
     out += ["**All rows: our methods, published baselines, references** (rank = projection rank chosen)", "",
             _table(["family", "supervision", "method", "rule / selection", "rank", "test acc %", "test WGA %", *GROUP_COLS], rows), "",
             "**Paired WGA difference, points (95% CI; * = excludes 0)**", "",
