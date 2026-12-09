@@ -3,8 +3,8 @@
 Same procedure as the DFR reference row (baselines/track2/dfr.py, official DFR(Val) code), with
 the true group labels replaced by pseudo-groups from core.groups:
 
-  1. Fit the pseudo-group rule on the score half (SAE attribution -> aligned feature per class,
-     or ERM errors for the `erm_errors` ablation). Class labels only.
+  1. Fit the pseudo-group rule on the score half (default: within-class kNN outliers in SAE code
+     space; see core.groups for the ablations). Class labels only.
   2. Tune C: one L1 logistic regression per C on a pseudo-group-balanced sample of the score half;
      pick C by worst PSEUDO-group accuracy on the stop half (pseudo-groups assigned with the rule
      fitted in step 1). No group labels.
@@ -58,7 +58,8 @@ from sae_debias.core.interfaces import MethodResult, make_result
 
 
 def dfr_inferred(model: nn.Module, fit_loader, stop_loader, scaler_loader, *, n_classes: int,
-                 source: str = "sae", sae: Optional[nn.Module] = None, max_latents: int = 32,
+                 source: str = "sae_knn", sae: Optional[nn.Module] = None, max_latents: int = 32,
+                 knn: int = 10, mad_k: float = 8.0,
                  true_conflict: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
                  balance: str = "upsample",
                  c_options: Sequence[float] = C_OPTIONS, num_retrains: int = NUM_RETRAINS,
@@ -71,7 +72,8 @@ def dfr_inferred(model: nn.Module, fit_loader, stop_loader, scaler_loader, *, n_
     if sae is not None:
         sae = sae.to(device)
     inferer = fit_group_inferer(model, fit_loader, n_classes=n_classes, source=source, sae=sae,
-                                max_latents=max_latents, true_conflict=true_conflict, device=device)
+                                max_latents=max_latents, knn=knn, mad_k=mad_k,
+                                true_conflict=true_conflict, device=device)
     H, y, g_true, pg, conf = infer_groups(model, inferer, fit_loader, sae=sae, device=device)
     Hs, ys, gs_true, pgs, confs = infer_groups(model, inferer, stop_loader, sae=sae, device=device)
     H, y, pg = H.numpy(), y.numpy(), pg.numpy()
@@ -117,13 +119,16 @@ def dfr_inferred(model: nn.Module, fit_loader, stop_loader, scaler_loader, *, n_
         "n_conflicting_stop": int(confs.sum()),
         "harmful_latents": inferer.harmful_latents,
         "owners": inferer.owners,
+        "knn": knn if source == "sae_knn" else None,
+        "mad_k": mad_k if source == "sae_knn" else None,
+        "thresholds": inferer.thresholds,
     }
     if true_conflict is not None:
         extra["grouping_quality"] = {"score": grouping_quality(conf, true_conflict(g_true)),
                                      "stop": grouping_quality(confs, true_conflict(gs_true)),
                                      "note": "Diagnostic only: compares pseudo-groups to TRUE groups."}
 
-    name = method_name or ("dfr_inferred" if source == "sae" else f"dfr_inferred_{source}")
+    name = method_name or ("dfr_inferred" if source == "sae_knn" else f"dfr_inferred_{source}")
     oracle = source == "oracle"
     return make_result(
         model, 0,

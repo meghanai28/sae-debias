@@ -80,11 +80,13 @@ TRACK2_BASELINES = {
     "leace_oracle": "concept_labels_oracle",
 }
 # Track 2 HEAD-RETRAINING methods (ours, sae_debias.track2.dfr_inferred): DFR on label-free pseudo-groups.
-#   dfr_inferred         pseudo-groups from the SAE (aligned vs conflicting per class)
+#   dfr_inferred         pseudo-groups from the SAE: within-class kNN outliers in SAE code space
+#   dfr_inferred_vote    ablation: SAE attribution voting (first version; too few mistakes to rank latents)
 #   dfr_inferred_errors  ablation: pseudo-groups = ERM right vs wrong (no SAE, JTT-style)
 #   dfr_oracle_coarse    reference: same procedure on the TRUE aligned/conflicting split (group labels)
 TRACK2_HEAD_METHODS = {
-    "dfr_inferred": "sae",
+    "dfr_inferred": "sae_knn",
+    "dfr_inferred_vote": "sae",
     "dfr_inferred_errors": "erm_errors",
     "dfr_oracle_coarse": "oracle",
 }
@@ -442,6 +444,7 @@ def track2(
     sae_rule: str = "attribution",
     group_latents: int = 32,
     group_balance: str = "upsample",
+    group_mad_k: float = 8.0,
     train_corr: float = 0.98,
     noise_std: float = 0.0,
     cal_size: int = 10_000,
@@ -463,7 +466,9 @@ def track2(
     "leace_oracle" (color labels; oracle reference). All fit on the score half and
     select on the stop half only.
     Head-retraining methods (ours, label-free): "dfr_inferred" runs the DFR procedure on SAE-inferred
-    aligned/conflicting pseudo-groups (--group-latents = how many harmful SAE features to consider);
+    aligned/conflicting pseudo-groups (within-class kNN outliers in SAE space, cutoff median +
+    --group-mad-k MADs); "dfr_inferred_vote" is the earlier attribution-voting rule
+    (--group-latents = how many harmful SAE features it considers);
     "dfr_inferred_errors" is the ablation that groups by ERM right/wrong instead, and
     "dfr_oracle_coarse" the reference on the TRUE aligned/conflicting split (group labels).
     --group-balance upsample (default) or subsample (official DFR; tiny with ~2% conflicting data).
@@ -489,7 +494,7 @@ def track2(
             scaler_loader = DataLoader(ctx.train_set, batch_size=512, shuffle=False, num_workers=0)
             res = run_dfr_inferred(_fresh_copy(ctx), score_loader, stop_loader, scaler_loader,
                                    n_classes=ctx.n_classes, source=TRACK2_HEAD_METHODS[name], sae=ctx.sae,
-                                   max_latents=group_latents, balance=group_balance,
+                                   max_latents=group_latents, balance=group_balance, mad_k=group_mad_k,
                                    true_conflict=true_conflict_from_groups(ctx.n_attr),
                                    seed=seed, method_name=name, device=device)
             metrics = evaluate_model(res["model"], ctx.test_loader, device=device, baseline_clean_acc=base_acc)
@@ -592,7 +597,7 @@ def track2(
                         "score": len(score_loader.dataset), "stop": len(stop_loader.dataset),
                         "test": len(ctx.test_set)},
         "settings": {"rules": rule_list, "methods": method_list, "max_rank": max_rank, "sae_rule": sae_rule,
-                     "group_latents": group_latents, "group_balance": group_balance,
+                     "group_latents": group_latents, "group_balance": group_balance, "group_mad_k": group_mad_k,
                      "center": center, "recalibrate": recalibrate, "patience": patience,
                      "tol": DEFAULT_TOL},
         "methods": summaries,

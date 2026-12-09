@@ -39,6 +39,22 @@ def with_groups(ds, g):
 
 
 class GroupInferenceTests(unittest.TestCase):
+    def test_knn_outliers_find_conflicting_examples(self):
+        model, sae = Stub(), toy_sae()
+        inf = fit_group_inferer(model, loader(FIT), n_classes=2, source="sae_knn", sae=sae, mad_k=3)
+        self.assertEqual(len(inf.thresholds), 2)
+        _, _, g, pg, conf = infer_groups(model, inf, loader(STOP), sae=sae)
+        q = grouping_quality(conf, TRUE_CONFLICT(g))
+        self.assertGreater(q["recall"], 0.8)
+        self.assertGreater(q["precision"], 3 * q["base_rate"])         # toy data: noisy core feature
+        self.assertTrue(((pg // 2) == STOP.tensors[1]).all())
+
+    def test_knn_excludes_self_on_fit_split(self):
+        model, sae = Stub(), toy_sae()
+        inf = fit_group_inferer(model, loader(FIT), n_classes=2, source="sae_knn", sae=sae, knn=1)
+        X, y, _ = FIT.tensors
+        self.assertGreater(inf.outlier_scores(sae, X, y).max().item(), 0.0)   # self-match would give all 0
+
     def test_sae_groups_find_the_spurious_feature(self):
         model, sae = Stub(), toy_sae()
         inf = fit_group_inferer(model, loader(FIT), n_classes=2, source="sae", sae=sae)
@@ -62,13 +78,16 @@ class GroupInferenceTests(unittest.TestCase):
         """Scrambling the true group labels must not change the inferred split."""
         model, sae = Stub(), toy_sae()
         scrambled = with_groups(FIT, torch.randint(0, 4, (len(FIT),), generator=torch.Generator().manual_seed(0)))
-        a = fit_group_inferer(model, loader(FIT), n_classes=2, sae=sae)
-        b = fit_group_inferer(model, loader(scrambled), n_classes=2, sae=sae)
+        a = fit_group_inferer(model, loader(FIT), n_classes=2, source="sae", sae=sae)
+        b = fit_group_inferer(model, loader(scrambled), n_classes=2, source="sae", sae=sae)
         self.assertEqual((a.harmful_latents, a.owners), (b.harmful_latents, b.owners))
+        a = fit_group_inferer(model, loader(FIT), n_classes=2, source="sae_knn", sae=sae)
+        b = fit_group_inferer(model, loader(scrambled), n_classes=2, source="sae_knn", sae=sae)
+        self.assertEqual(a.thresholds, b.thresholds)
 
     def test_no_harmful_feature_means_aligned(self):
         sae = toy_sae()
-        inf = fit_group_inferer(Stub(), loader(FIT), n_classes=2, sae=sae)
+        inf = fit_group_inferer(Stub(), loader(FIT), n_classes=2, source="sae", sae=sae)
         inf.harmful_latents, inf.owners = [], []
         self.assertTrue((inf.votes(sae, FIT.tensors[0]) == NONE).all())
         _, _, _, _, conf = infer_groups(Stub(), inf, loader(FIT), sae=sae)
@@ -93,13 +112,13 @@ class GroupInferenceTests(unittest.TestCase):
 
 class DfrInferredTests(unittest.TestCase):
     def test_label_free_dfr_recovers_core_feature(self):
-        for source, balance in (("sae", "upsample"), ("sae", "subsample"), ("erm_errors", "upsample"),
-                                ("oracle", "upsample")):
+        for source, balance in (("sae_knn", "upsample"), ("sae", "upsample"), ("sae", "subsample"),
+                                ("erm_errors", "upsample"), ("oracle", "upsample")):
             with self.subTest(source=source, balance=balance):
                 model = Stub()
                 before = wga_on(model, TEST)
                 res = dfr_inferred(model, loader(FIT), loader(STOP), loader(FIT), n_classes=2, source=source,
-                                   balance=balance, sae=toy_sae(), true_conflict=TRUE_CONFLICT, num_retrains=5)
+                                   balance=balance, mad_k=3, sae=toy_sae(), true_conflict=TRUE_CONFLICT, num_retrains=5)
                 self.assertGreater(wga_on(model, TEST), before + 0.2)
                 meta = res["meta"]
                 self.assertEqual(meta["uses_group_labels"], source == "oracle")
