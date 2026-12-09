@@ -45,6 +45,8 @@ from sae_debias.track1.stopping import (
     ranking_from_scores,
 )
 from sae_debias.track1.units import apply_pruned, describe, parse_layers, total_units
+from sae_debias.core.groups import true_conflict_from_groups
+from sae_debias.track2.dfr_inferred import dfr_inferred as run_dfr_inferred
 from sae_debias.track2.directions import FINDERS
 from sae_debias.track2.projection import RankEditor, project_with_stopping
 
@@ -77,7 +79,18 @@ TRACK2_BASELINES = {
     "dfr": "group_labels_reference",
     "leace_oracle": "concept_labels_oracle",
 }
-TRACK2_ALL = TRACK2_METHODS + tuple(TRACK2_BASELINES)
+# Track 2 HEAD-RETRAINING methods (ours, sae_debias.track2.dfr_inferred): DFR on label-free pseudo-groups.
+#   dfr_inferred         pseudo-groups from the SAE: within-class kNN outliers in SAE code space
+#   dfr_inferred_vote    ablation: SAE attribution voting (first version; too few mistakes to rank latents)
+#   dfr_inferred_errors  ablation: pseudo-groups = ERM right vs wrong (no SAE, JTT-style)
+#   dfr_oracle_coarse    reference: same procedure on the TRUE aligned/conflicting split (group labels)
+TRACK2_HEAD_METHODS = {
+    "dfr_inferred": "sae_knn",
+    "dfr_inferred_vote": "sae",
+    "dfr_inferred_errors": "erm_errors",
+    "dfr_oracle_coarse": "oracle",
+}
+TRACK2_ALL = TRACK2_METHODS + tuple(TRACK2_HEAD_METHODS) + tuple(TRACK2_BASELINES)
 
 
 @app.callback()
@@ -429,6 +442,9 @@ def track2(
     sae_recipe: str = "topk_auxk",
     sae_examples: int = 0,
     sae_rule: str = "attribution",
+    group_latents: int = 32,
+    group_balance: str = "upsample",
+    group_mad_k: float = 8.0,
     train_corr: float = 0.98,
     noise_std: float = 0.0,
     cal_size: int = 10_000,
@@ -449,6 +465,13 @@ def track2(
     "neurontune" (label-free), "dfr" (group-labeled reference row), and
     "leace_oracle" (color labels; oracle reference). All fit on the score half and
     select on the stop half only.
+    Head-retraining methods (ours, label-free): "dfr_inferred" runs the DFR procedure on SAE-inferred
+    aligned/conflicting pseudo-groups (within-class kNN outliers in SAE space, cutoff median +
+    --group-mad-k MADs); "dfr_inferred_vote" is the earlier attribution-voting rule
+    (--group-latents = how many harmful SAE features it considers);
+    "dfr_inferred_errors" is the ablation that groups by ERM right/wrong instead, and
+    "dfr_oracle_coarse" the reference on the TRUE aligned/conflicting split (group labels).
+    --group-balance upsample (default) or subsample (official DFR; tiny with ~2% conflicting data).
     --center replaces removed components by their calibration mean instead of 0;
     --recalibrate refits the classifier bias after the edit (class labels only;
     applies to the Track 2 projections and the LEACE oracle).
@@ -467,6 +490,24 @@ def track2(
 
     summaries, results = [], []
     for name in method_list:
+        if name in TRACK2_HEAD_METHODS:
+            scaler_loader = DataLoader(ctx.train_set, batch_size=512, shuffle=False, num_workers=0)
+            res = run_dfr_inferred(_fresh_copy(ctx), score_loader, stop_loader, scaler_loader,
+                                   n_classes=ctx.n_classes, source=TRACK2_HEAD_METHODS[name], sae=ctx.sae,
+                                   max_latents=group_latents, balance=group_balance, mad_k=group_mad_k,
+                                   true_conflict=true_conflict_from_groups(ctx.n_attr),
+                                   seed=seed, method_name=name, device=device)
+            metrics = evaluate_model(res["model"], ctx.test_loader, device=device, baseline_clean_acc=base_acc)
+            extra = {k: v for k, v in res.get("extra", {}).items() if k != "configs"}
+            family, supervision = (("track2_baseline", "group_labels_reference") if res["meta"]["uses_group_labels"]
+                                   else ("track2_method", "label_free"))
+            summaries.append({"method": name, "family": family, "supervision": supervision,
+                              **extra, "configs": res.get("extra", {}).get("configs")})
+            results.append({"method": name, "family": family, "supervision": supervision,
+                            "rule": extra["selection"], "seed": seed, "rank": None, "rule_fired": None,
+                            "meta": res["meta"], "trajectory": None,
+                            "grouping_quality": extra.get("grouping_quality"), **metrics})
+            continue
         if name in TRACK2_BASELINES:
             family = "track2_baseline"
             if name in ("afr", "afr_label_free"):
@@ -556,6 +597,7 @@ def track2(
                         "score": len(score_loader.dataset), "stop": len(stop_loader.dataset),
                         "test": len(ctx.test_set)},
         "settings": {"rules": rule_list, "methods": method_list, "max_rank": max_rank, "sae_rule": sae_rule,
+                     "group_latents": group_latents, "group_balance": group_balance, "group_mad_k": group_mad_k,
                      "center": center, "recalibrate": recalibrate, "patience": patience,
                      "tol": DEFAULT_TOL},
         "methods": summaries,
@@ -567,12 +609,13 @@ def track2(
     b = ctx.baseline
     typer.echo(f"Unedited: test acc={b['overall_acc']:.3f} wga={b['wga']:.3f}  "
                f"(center={center}, recalibrate={recalibrate})")
-    typer.echo(f"{'method':<16}{'rule':<22}{'rank':>5}{'acc':>8}{'wga':>8}   {'oracle rank':>11}{'wga':>7}")
+    typer.echo(f"{'method':<20}{'rule':<22}{'rank':>5}{'acc':>8}{'wga':>8}   {'oracle rank':>11}{'wga':>7}")
     oracle_by_method = {s["method"]: s for s in summaries}
     for r in results:
         o = oracle_by_method[r["method"]]
         orank = f"{o['oracle_rank']:>11}{o['oracle_wga']:>7.3f}" if "oracle_rank" in o else f"{'-':>11}{'-':>7}"
-        typer.echo(f"{r['method']:<16}{r['rule']:<22}{r['rank']:>5}{r['overall_acc']:>8.3f}"
+        rank = "-" if r["rank"] is None else r["rank"]
+        typer.echo(f"{r['method']:<20}{r['rule']:<22}{rank:>5}{r['overall_acc']:>8.3f}"
                    f"{r['wga']:>8.3f}   {orank}")
     typer.echo(f"Saved {log_file}")
 

@@ -153,6 +153,34 @@ Removing `span(D[:rank])` (orthonormalized with QR, so overlapping SAE direction
 
 Note for the writeup: in this 2-layer CNN the edit sits on the last hidden layer, so folding it makes it a change to the classifier weights (`modifies_backbone=False` in the result metadata). In deeper models the same fold edits the next layer's weights.
 
+## Track 2: DFR on inferred groups (label-free head retraining)
+
+Instructor feedback: most methods that remove spurious correlations first split the data into
+bias-aligned vs bias-conflicting examples, so we may use such a split too, as long as it is
+inferred without group labels. `dfr_inferred` does that and then runs the DFR procedure on the split:
+
+- `core/groups.py` (shared, reusable by any track or phase): an example is **conflicting** when it
+  is an outlier within its class in SAE code space (1 - mean cosine to its 10 nearest same-class
+  score-half codes, above median + `--group-mad-k` MADs, default 8). Pseudo-group =
+  `2 * label + conflicting` (20 groups, not the 100 sparse color cells). The first version
+  (`dfr_inferred_vote`: harmful SAE features vote for their owner class) is kept as an ablation;
+  it ranks features from calibration mistakes, and the ERM model makes only ~15 of those.
+- `track2/dfr_inferred.py`: DFR(Val) with those pseudo-groups in place of group labels. C is
+  chosen by worst pseudo-group accuracy on the stop half. `--group-balance upsample` (default) gives
+  every pseudo-group equal weight by drawing with replacement; `subsample` is the official DFR rule.
+
+Rows added to `track2`: `dfr_inferred` (SAE kNN groups, label-free), `dfr_inferred_vote` (ablation),
+`dfr_inferred_errors` (ablation:
+groups = ERM right/wrong) and `dfr_oracle_coarse` (reference: the TRUE aligned/conflicting split,
+same 20 groups). Each run logs pseudo-group precision/recall against the true split under
+`grouping_quality` (diagnostic only), and `summarize` adds a pseudo-group quality table.
+
+First results (seed 0, CPU, test acc / WGA %): unedited 89.0 / 30.0; `dfr_oracle_coarse` 88.5 / 33.7;
+`dfr_inferred` 83.5 / 8.9 (mad_k 8: pseudo-groups P 0.59, R 0.80) and 86.1 / 22.8 (mad_k 12: P 0.75,
+R 0.74); official 100-group `dfr` 86.5 / 9.3. The SAE grouping finds conflicting images well
+(AUROC 0.976 vs 0.962 on the raw hidden layer), but last-layer retraining has little headroom on this
+model even with perfect groups. Needs all seeds before drawing conclusions.
+
 ## Baselines
 
 Published baselines live in `src/sae_debias/baselines/`, split by which comparison they belong to. Each module was checked against the authors' official code (repo and file named in its docstring). Every method fits on the **score** half of calibration and selects hyperparameters/checkpoints on the **stop** half only (JTT trains on the train split and selects on the stop half), so no method gets extra tuning data. Each result row carries a `family` and a `supervision` tag.
