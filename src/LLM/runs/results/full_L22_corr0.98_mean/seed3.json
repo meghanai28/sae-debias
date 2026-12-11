@@ -1,0 +1,2303 @@
+{
+ "seed": 3,
+ "config": {
+  "layer": 22,
+  "n_train": 4000,
+  "n_cal": 2000,
+  "train_corr": 0.98,
+  "group_codes": "mean",
+  "methods": {
+   "knn": 10,
+   "mad_k": 8.0,
+   "gmm_pca": 20,
+   "erm_c": 1.0,
+   "group_codes": "mean",
+   "oracle_ks": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64
+   ],
+   "c_grid": [
+    1.0,
+    0.7,
+    0.3,
+    0.1,
+    0.07,
+    0.03,
+    0.01
+   ]
+  },
+  "sae": {
+   "repo": "google/gemma-scope-2b-pt-res",
+   "layer": 22,
+   "width": "16k",
+   "average_l0": 72,
+   "available_l0": [
+    21,
+    38,
+    72,
+    147,
+    349
+   ],
+   "d_in": 2304,
+   "d_sae": 16384
+  },
+  "health": {
+   "fve": 0.7352747710368732,
+   "mean_l0": 76.8345192395499,
+   "n_tokens": 1478335
+  },
+  "pool_fingerprint": "cb8d9cb25c11",
+  "environment": {
+   "device": "mps",
+   "device_name": "Apple MPS (arm64)",
+   "torch": "2.15.0",
+   "cuda": "",
+   "python": "3.12.13",
+   "platform": "macOS-26.5.1-arm64-arm-64bit"
+  }
+ },
+ "rows": [
+  {
+   "method": "erm",
+   "family": "erm",
+   "supervision": "label_free",
+   "acc": 0.9055299539170507,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8341013824884793,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8179723502304147,
+   "gap": 0.1751152073732719,
+   "extra": {}
+  },
+  {
+   "method": "dfr[sae_knn]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8986175115207373,
+   "wga": 0.7603686635944701,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.7603686635944701,
+    "male nurse": 0.8502304147465438,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9919354838709677,
+   "conflicting_acc": 0.8052995391705069,
+   "gap": 0.18663594470046085,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9545454545454546,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9431818181818182,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9431818181818182,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9318181818181818,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9431818181818182,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9431818181818182,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9431818181818182,
+       "sel_acc": 0.9795
+      }
+     ],
+     "fit_conflicting_mass": 93.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.03225806451612903,
+      "recall": 0.07894736842105263,
+      "n_flagged": 93,
+      "n_true": 38,
+      "auroc": 0.5610547776168249
+     },
+     "stop": {
+      "precision": 0.022727272727272728,
+      "recall": 0.047619047619047616,
+      "n_flagged": 88,
+      "n_true": 42,
+      "auroc": 0.6129675567877815
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8928571428571429,
+   "wga": 0.7580645161290323,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.7580645161290323,
+    "male nurse": 0.8294930875576036,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9919354838709677,
+   "conflicting_acc": 0.793778801843318,
+   "gap": 0.1981566820276498,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.970983942500851,
+       "sel_acc": 0.9945
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9645840269526336,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9645840269526336,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9663550913769355,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9617065387432479,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.953376366684919,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9378892305009736,
+       "sel_acc": 0.985
+      }
+     ],
+     "fit_conflicting_mass": 116.62757036619101
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.03225806451612903,
+      "recall": 0.07894736842105263,
+      "n_flagged": 93,
+      "n_true": 38,
+      "auroc": 0.5610547776168249
+     },
+     "stop": {
+      "precision": 0.022727272727272728,
+      "recall": 0.047619047619047616,
+      "n_flagged": 88,
+      "n_true": 42,
+      "auroc": 0.6129675567877815
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9078341013824884,
+   "wga": 0.7626728110599078,
+   "group_acc": {
+    "male professor": 0.9516129032258065,
+    "female professor": 0.7626728110599078,
+    "male nurse": 0.9308755760368663,
+    "female nurse": 0.9861751152073732
+   },
+   "aligned_acc": 0.9688940092165899,
+   "conflicting_acc": 0.8467741935483871,
+   "gap": 0.12211981566820274,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9945
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9945
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9047619047619048,
+       "sel_acc": 0.98
+      }
+     ],
+     "fit_conflicting_mass": 93.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9078341013824884,
+   "wga": 0.804147465437788,
+   "group_acc": {
+    "male professor": 0.9930875576036866,
+    "female professor": 0.804147465437788,
+    "male nurse": 0.8410138248847926,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8225806451612904,
+   "gap": 0.17050691244239624,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.6153846153846154,
+       "sel_acc": 0.9675
+      }
+     ],
+     "fit_conflicting_mass": 12.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.16666666666666666,
+      "recall": 0.05263157894736842,
+      "n_flagged": 12,
+      "n_true": 38,
+      "auroc": 0.8727667793336553
+     },
+     "stop": {
+      "precision": 0.15384615384615385,
+      "recall": 0.047619047619047616,
+      "n_flagged": 13,
+      "n_true": 42,
+      "auroc": 0.8500170241743275
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9124423963133641,
+   "wga": 0.7972350230414746,
+   "group_acc": {
+    "male professor": 0.9815668202764977,
+    "female professor": 0.7972350230414746,
+    "male nurse": 0.8847926267281107,
+    "female nurse": 0.9861751152073732
+   },
+   "aligned_acc": 0.9838709677419355,
+   "conflicting_acc": 0.8410138248847926,
+   "gap": 0.1428571428571429,
+   "extra": {
+    "dfr": {
+     "C": 0.07,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.7502951379005202,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.754749420537503,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.7551168969233288,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.7542658045336508,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7726087951510653,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7575075648115078,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.762947008339606,
+       "sel_acc": 0.976
+      }
+     ],
+     "fit_conflicting_mass": 16.6874617644581
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.16666666666666666,
+      "recall": 0.05263157894736842,
+      "n_flagged": 12,
+      "n_true": 38,
+      "auroc": 0.8727667793336553
+     },
+     "stop": {
+      "precision": 0.15384615384615385,
+      "recall": 0.047619047619047616,
+      "n_flagged": 13,
+      "n_true": 42,
+      "auroc": 0.8500170241743275
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.908410138248848,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8456221198156681,
+    "female nurse": 0.9953917050691244
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8237327188940092,
+   "gap": 0.16935483870967738,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.968
+      }
+     ],
+     "fit_conflicting_mass": 12.0
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9043778801843319,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8294930875576036,
+    "female nurse": 0.9953917050691244
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.815668202764977,
+   "gap": 0.17741935483870963,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.992,
+       "sel_acc": 0.994
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.99,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.988,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.979,
+       "sel_acc": 0.9835
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 38,
+      "auroc": 0.5432963141799453
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 42,
+      "auroc": 0.5902524441850284
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8899769585253456,
+   "wga": 0.7511520737327189,
+   "group_acc": {
+    "male professor": 0.9930875576036866,
+    "female professor": 0.7511520737327189,
+    "male nurse": 0.8248847926267281,
+    "female nurse": 0.9907834101382489
+   },
+   "aligned_acc": 0.9919354838709677,
+   "conflicting_acc": 0.7880184331797235,
+   "gap": 0.20391705069124422,
+   "extra": {
+    "dfr": {
+     "C": 0.3,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9515148024067057,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9515148024067057,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.952800022538962,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9494865861548974,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9515397302929344,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.940486040385657,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9301296325611796,
+       "sel_acc": 0.9855
+      }
+     ],
+     "fit_conflicting_mass": 2.4306522160884136
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 38,
+      "auroc": 0.5432963141799453
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 42,
+      "auroc": 0.5902524441850284
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9066820276497696,
+   "wga": 0.7926267281105991,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.7926267281105991,
+    "male nurse": 0.847926267281106,
+    "female nurse": 0.9953917050691244
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8202764976958525,
+   "gap": 0.17281105990783407,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9945
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9825
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9014976958525346,
+   "wga": 0.7857142857142857,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7857142857142857,
+    "male nurse": 0.8410138248847926,
+    "female nurse": 0.9907834101382489
+   },
+   "aligned_acc": 0.9896313364055299,
+   "conflicting_acc": 0.8133640552995391,
+   "gap": 0.17626728110599077,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9745762711864406,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9703389830508474,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.972457627118644,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9745762711864406,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9703389830508474,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.961864406779661,
+       "sel_acc": 0.9875
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9427966101694916,
+       "sel_acc": 0.9785
+      }
+     ],
+     "fit_conflicting_mass": 532.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.020676691729323307,
+      "recall": 0.2894736842105263,
+      "n_flagged": 532,
+      "n_true": 38,
+      "auroc": 0.5472664842534471
+     },
+     "stop": {
+      "precision": 0.02127659574468085,
+      "recall": 0.2619047619047619,
+      "n_flagged": 517,
+      "n_true": 42,
+      "auroc": 0.5398000875528965
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9003456221198156,
+   "wga": 0.7857142857142857,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7857142857142857,
+    "male nurse": 0.8341013824884793,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9907834101382489,
+   "conflicting_acc": 0.8099078341013825,
+   "gap": 0.18087557603686644,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9745609541343355,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9745609541343355,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9745609541343355,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9724410336455301,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9703211131567248,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9618414312015031,
+       "sel_acc": 0.987
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9448820672910601,
+       "sel_acc": 0.9785
+      }
+     ],
+     "fit_conflicting_mass": 531.2592413163685
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.020676691729323307,
+      "recall": 0.2894736842105263,
+      "n_flagged": 532,
+      "n_true": 38,
+      "auroc": 0.5472664842534471
+     },
+     "stop": {
+      "precision": 0.02127659574468085,
+      "recall": 0.2619047619047619,
+      "n_flagged": 517,
+      "n_true": 42,
+      "auroc": 0.5398000875528965
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9003456221198156,
+   "wga": 0.7764976958525346,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.7764976958525346,
+    "male nurse": 0.8410138248847926,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9919354838709677,
+   "conflicting_acc": 0.8087557603686636,
+   "gap": 0.18317972350230416,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9875
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.978
+      }
+     ],
+     "fit_conflicting_mass": 532.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8991935483870968,
+   "wga": 0.7926267281105991,
+   "group_acc": {
+    "male professor": 0.9930875576036866,
+    "female professor": 0.7926267281105991,
+    "male nurse": 0.8179723502304147,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8052995391705069,
+   "gap": 0.18778801843317972,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9823874755381604,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9784735812133072,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9804305283757339,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9784735812133072,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.974559686888454,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9667318982387475,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9471624266144814,
+       "sel_acc": 0.9835
+      }
+     ],
+     "fit_conflicting_mass": 740.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.002702702702702703,
+      "recall": 0.05263157894736842,
+      "n_flagged": 740,
+      "n_true": 38,
+      "auroc": 0.23371693760394868
+     },
+     "stop": {
+      "precision": 0.0013386880856760374,
+      "recall": 0.023809523809523808,
+      "n_flagged": 747,
+      "n_true": 42,
+      "auroc": 0.2007636558198356
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8963133640552995,
+   "wga": 0.7972350230414746,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7972350230414746,
+    "male nurse": 0.8064516129032258,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9907834101382489,
+   "conflicting_acc": 0.8018433179723502,
+   "gap": 0.1889400921658987,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9824406931604869,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9804896590672076,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9785386249739284,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9765875908806492,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9726855226940906,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9687834545075321,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9492731135747398,
+       "sel_acc": 0.984
+      }
+     ],
+     "fit_conflicting_mass": 737.780761671026
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.002702702702702703,
+      "recall": 0.05263157894736842,
+      "n_flagged": 740,
+      "n_true": 38,
+      "auroc": 0.23371693760394868
+     },
+     "stop": {
+      "precision": 0.0013386880856760374,
+      "recall": 0.023809523809523808,
+      "n_flagged": 747,
+      "n_true": 42,
+      "auroc": 0.2007636558198356
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.896889400921659,
+   "wga": 0.783410138248848,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.783410138248848,
+    "male nurse": 0.8225806451612904,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9907834101382489,
+   "conflicting_acc": 0.8029953917050692,
+   "gap": 0.18778801843317972,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7619047619047619,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.984
+      }
+     ],
+     "fit_conflicting_mass": 740.0
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9014976958525346,
+   "wga": 0.7857142857142857,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.7857142857142857,
+    "male nurse": 0.836405529953917,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9919354838709677,
+   "conflicting_acc": 0.8110599078341014,
+   "gap": 0.18087557603686633,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9796380090497737,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9796380090497737,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9751131221719457,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9728506787330317,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9751131221719457,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9660633484162896,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9570135746606335,
+       "sel_acc": 0.984
+      }
+     ],
+     "fit_conflicting_mass": 807.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.01734820322180917,
+      "recall": 0.3684210526315789,
+      "n_flagged": 807,
+      "n_true": 38,
+      "auroc": 0.48275122055904285
+     },
+     "stop": {
+      "precision": 0.013959390862944163,
+      "recall": 0.2619047619047619,
+      "n_flagged": 788,
+      "n_true": 42,
+      "auroc": 0.3657035848047083
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.902073732718894,
+   "wga": 0.7903225806451613,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7903225806451613,
+    "male nurse": 0.836405529953917,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9907834101382489,
+   "conflicting_acc": 0.8133640552995391,
+   "gap": 0.17741935483870974,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9819169071924599,
+       "sel_acc": 0.994
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9751357473896316,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9773961339905743,
+       "sel_acc": 0.993
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9751357473896316,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9751357473896316,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9660942009858604,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9547922679811465,
+       "sel_acc": 0.984
+      }
+     ],
+     "fit_conflicting_mass": 806.7553685504206
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.01734820322180917,
+      "recall": 0.3684210526315789,
+      "n_flagged": 807,
+      "n_true": 38,
+      "auroc": 0.48275122055904285
+     },
+     "stop": {
+      "precision": 0.013959390862944163,
+      "recall": 0.2619047619047619,
+      "n_flagged": 788,
+      "n_true": 42,
+      "auroc": 0.3657035848047083
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9049539170506913,
+   "wga": 0.7926267281105991,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7926267281105991,
+    "male nurse": 0.8433179723502304,
+    "female nurse": 0.9953917050691244
+   },
+   "aligned_acc": 0.9919354838709677,
+   "conflicting_acc": 0.8179723502304147,
+   "gap": 0.17396313364055305,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9845
+      }
+     ],
+     "fit_conflicting_mass": 807.0
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8974654377880185,
+   "wga": 0.7926267281105991,
+   "group_acc": {
+    "male professor": 0.9861751152073732,
+    "female professor": 0.7926267281105991,
+    "male nurse": 0.8202764976958525,
+    "female nurse": 0.9907834101382489
+   },
+   "aligned_acc": 0.988479262672811,
+   "conflicting_acc": 0.8064516129032258,
+   "gap": 0.1820276497695853,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.3,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.9805
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.9595
+      }
+     ],
+     "fit_conflicting_mass": 9.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.4444444444444444,
+      "recall": 0.10526315789473684,
+      "n_flagged": 9,
+      "n_true": 38,
+      "auroc": 0.9176189709748377
+     },
+     "stop": {
+      "precision": 0.5263157894736842,
+      "recall": 0.23809523809523808,
+      "n_flagged": 19,
+      "n_true": 42,
+      "auroc": 0.9048591857580621
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9014976958525346,
+   "wga": 0.7788018433179723,
+   "group_acc": {
+    "male professor": 0.9861751152073732,
+    "female professor": 0.7788018433179723,
+    "male nurse": 0.8548387096774194,
+    "female nurse": 0.9861751152073732
+   },
+   "aligned_acc": 0.9861751152073732,
+   "conflicting_acc": 0.8168202764976958,
+   "gap": 0.16935483870967738,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.5084117836462705,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.5829648003883637,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.5405273800045992,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5405273345347584,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.5403012364611084,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.5402849023506548,
+       "sel_acc": 0.9815
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.5152837184933934,
+       "sel_acc": 0.976
+      }
+     ],
+     "fit_conflicting_mass": 14.414019445190636
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.4444444444444444,
+      "recall": 0.10526315789473684,
+      "n_flagged": 9,
+      "n_true": 38,
+      "auroc": 0.9176189709748377
+     },
+     "stop": {
+      "precision": 0.5263157894736842,
+      "recall": 0.23809523809523808,
+      "n_flagged": 19,
+      "n_true": 42,
+      "auroc": 0.9048591857580621
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.8980414746543779,
+   "wga": 0.7949308755760369,
+   "group_acc": {
+    "male professor": 0.9861751152073732,
+    "female professor": 0.7949308755760369,
+    "male nurse": 0.8225806451612904,
+    "female nurse": 0.988479262672811
+   },
+   "aligned_acc": 0.9873271889400922,
+   "conflicting_acc": 0.8087557603686636,
+   "gap": 0.1785714285714286,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.982
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.959
+      }
+     ],
+     "fit_conflicting_mass": 9.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_conf]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8974654377880185,
+   "wga": 0.7119815668202765,
+   "group_acc": {
+    "male professor": 0.9516129032258065,
+    "female professor": 0.7119815668202765,
+    "male nurse": 0.9331797235023042,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.9723502304147466,
+   "conflicting_acc": 0.8225806451612904,
+   "gap": 0.14976958525345618,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9204545454545454,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9204545454545454,
+       "sel_acc": 0.994
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9204545454545454,
+       "sel_acc": 0.994
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9090909090909091,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9204545454545454,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9318181818181818,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9431818181818182,
+       "sel_acc": 0.9785
+      }
+     ],
+     "fit_conflicting_mass": 93.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.053763440860215055,
+      "recall": 0.13157894736842105,
+      "n_flagged": 93,
+      "n_true": 38,
+      "auroc": 0.782539299318633
+     },
+     "stop": {
+      "precision": 0.06818181818181818,
+      "recall": 0.14285714285714285,
+      "n_flagged": 88,
+      "n_true": 42,
+      "auroc": 0.8055839291794347
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_conf|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.8905529953917051,
+   "wga": 0.728110599078341,
+   "group_acc": {
+    "male professor": 0.9838709677419355,
+    "female professor": 0.728110599078341,
+    "male nurse": 0.8571428571428571,
+    "female nurse": 0.9930875576036866
+   },
+   "aligned_acc": 0.988479262672811,
+   "conflicting_acc": 0.7926267281105991,
+   "gap": 0.19585253456221197,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.7619047619047619,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.994
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9935
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7619047619047619,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7619047619047619,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8095238095238095,
+       "sel_acc": 0.977
+      }
+     ],
+     "fit_conflicting_mass": 93.0
+    }
+   }
+  },
+  {
+   "method": "dfr[oracle]",
+   "family": "reference",
+   "supervision": "group_labels",
+   "acc": 0.9447004608294931,
+   "wga": 0.9078341013824884,
+   "group_acc": {
+    "male professor": 0.9769585253456221,
+    "female professor": 0.9078341013824884,
+    "male nurse": 0.9147465437788018,
+    "female nurse": 0.9792626728110599
+   },
+   "aligned_acc": 0.978110599078341,
+   "conflicting_acc": 0.9112903225806451,
+   "gap": 0.06682027649769584,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9047619047619048,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.987
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.98
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8571428571428571,
+       "sel_acc": 0.967
+      }
+     ],
+     "fit_conflicting_mass": 38.0
+    }
+   }
+  },
+  {
+   "method": "dfr[oracle|select=sae_knn]",
+   "family": "diagnostic",
+   "supervision": "group_labels",
+   "acc": 0.9331797235023042,
+   "wga": 0.868663594470046,
+   "group_acc": {
+    "male professor": 0.9838709677419355,
+    "female professor": 0.868663594470046,
+    "male nurse": 0.8917050691244239,
+    "female nurse": 0.988479262672811
+   },
+   "aligned_acc": 0.9861751152073732,
+   "conflicting_acc": 0.880184331797235,
+   "gap": 0.10599078341013823,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9204545454545454,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8977272727272727,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8636363636363636,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8522727272727273,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8068181818181818,
+       "sel_acc": 0.981
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.7840909090909091,
+       "sel_acc": 0.967
+      }
+     ],
+     "fit_conflicting_mass": 38.0
+    }
+   }
+  },
+  {
+   "method": "leace[sae_knn]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9055299539170507,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8341013824884793,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8179723502304147,
+   "gap": 0.1751152073732719,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[sae_knn_dw]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9055299539170507,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8341013824884793,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8179723502304147,
+   "gap": 0.1751152073732719,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[raw_knn]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9055299539170507,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8341013824884793,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8179723502304147,
+   "gap": 0.1751152073732719,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[sae_gmm]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.8870967741935484,
+   "wga": 0.7050691244239631,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7050691244239631,
+    "male nurse": 0.8571428571428571,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.7811059907834101,
+   "gap": 0.21198156682027647,
+   "extra": {
+    "n_fit": 232
+   }
+  },
+  {
+   "method": "leace[sae_gmm_dw]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9026497695852534,
+   "wga": 0.804147465437788,
+   "group_acc": {
+    "male professor": 0.9907834101382489,
+    "female professor": 0.804147465437788,
+    "male nurse": 0.8179723502304147,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9942396313364056,
+   "conflicting_acc": 0.8110599078341014,
+   "gap": 0.18317972350230416,
+   "extra": {
+    "n_fit": 1048
+   }
+  },
+  {
+   "method": "leace[raw_gmm]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9061059907834101,
+   "wga": 0.7811059907834101,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.7811059907834101,
+    "male nurse": 0.8571428571428571,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8191244239631337,
+   "gap": 0.17396313364055294,
+   "extra": {
+    "n_fit": 1400
+   }
+  },
+  {
+   "method": "leace[erm_errors]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9061059907834101,
+   "wga": 0.8294930875576036,
+   "group_acc": {
+    "male professor": 0.9769585253456221,
+    "female professor": 0.8456221198156681,
+    "male nurse": 0.8294930875576036,
+    "female nurse": 0.9723502304147466
+   },
+   "aligned_acc": 0.9746543778801844,
+   "conflicting_acc": 0.8375576036866359,
+   "gap": 0.1370967741935485,
+   "extra": {
+    "n_fit": 16
+   }
+  },
+  {
+   "method": "leace[sae_knn_conf]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9055299539170507,
+   "wga": 0.8018433179723502,
+   "group_acc": {
+    "male professor": 0.988479262672811,
+    "female professor": 0.8018433179723502,
+    "male nurse": 0.8341013824884793,
+    "female nurse": 0.9976958525345622
+   },
+   "aligned_acc": 0.9930875576036866,
+   "conflicting_acc": 0.8179723502304147,
+   "gap": 0.1751152073732719,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[oracle]",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9596774193548387,
+   "wga": 0.9400921658986175,
+   "group_acc": {
+    "male professor": 0.9539170506912442,
+    "female professor": 0.9400921658986175,
+    "male nurse": 0.9769585253456221,
+    "female nurse": 0.967741935483871
+   },
+   "aligned_acc": 0.9608294930875576,
+   "conflicting_acc": 0.9585253456221198,
+   "gap": 0.0023041474654378336,
+   "extra": {
+    "n_fit": 76
+   }
+  },
+  {
+   "method": "leace_gender",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9579493087557603,
+   "wga": 0.9400921658986175,
+   "group_acc": {
+    "male professor": 0.967741935483871,
+    "female professor": 0.9400921658986175,
+    "male nurse": 0.9493087557603687,
+    "female nurse": 0.9746543778801844
+   },
+   "aligned_acc": 0.9711981566820277,
+   "conflicting_acc": 0.9447004608294931,
+   "gap": 0.026497695852534586,
+   "extra": {
+    "n_fit": 396
+   }
+  },
+  {
+   "method": "leace_gender|retrain",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9435483870967742,
+   "wga": 0.8940092165898618,
+   "group_acc": {
+    "male professor": 0.9792626728110599,
+    "female professor": 0.8940092165898618,
+    "male nurse": 0.9055299539170507,
+    "female nurse": 0.9953917050691244
+   },
+   "aligned_acc": 0.9873271889400922,
+   "conflicting_acc": 0.8997695852534562,
+   "gap": 0.08755760368663601,
+   "extra": {
+    "n_fit": 396
+   }
+  },
+  {
+   "method": "sae_gender_oracle",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9567972350230415,
+   "wga": 0.9285714285714286,
+   "group_acc": {
+    "male professor": 0.9746543778801844,
+    "female professor": 0.9285714285714286,
+    "male nurse": 0.9377880184331797,
+    "female nurse": 0.9861751152073732
+   },
+   "aligned_acc": 0.9804147465437788,
+   "conflicting_acc": 0.9331797235023042,
+   "gap": 0.047235023041474644,
+   "extra": {
+    "k": 2,
+    "sweep": [
+     {
+      "k": 1,
+      "stop_wga": 0.7619047619047619,
+      "test_acc": 0.9337557603686636,
+      "test_wga": 0.8317972350230415
+     },
+     {
+      "k": 2,
+      "stop_wga": 0.9047619047619048,
+      "test_acc": 0.9567972350230415,
+      "test_wga": 0.9285714285714286
+     },
+     {
+      "k": 4,
+      "stop_wga": 0.9047619047619048,
+      "test_acc": 0.9556451612903226,
+      "test_wga": 0.9331797235023042
+     },
+     {
+      "k": 8,
+      "stop_wga": 0.9047619047619048,
+      "test_acc": 0.9556451612903226,
+      "test_wga": 0.9354838709677419
+     },
+     {
+      "k": 16,
+      "stop_wga": 0.9047619047619048,
+      "test_acc": 0.9579493087557603,
+      "test_wga": 0.9354838709677419
+     },
+     {
+      "k": 32,
+      "stop_wga": 0.9047619047619048,
+      "test_acc": 0.9412442396313364,
+      "test_wga": 0.880184331797235
+     },
+     {
+      "k": 64,
+      "stop_wga": 0.9047619047619048,
+      "test_acc": 0.9383640552995391,
+      "test_wga": 0.8709677419354839
+     }
+    ],
+    "top_latents": [
+     {
+      "latent": 3497,
+      "score": 7.949251413345337
+     },
+     {
+      "latent": 1208,
+      "score": 7.826756954193115
+     },
+     {
+      "latent": 5195,
+      "score": 7.118094086647034
+     },
+     {
+      "latent": 15496,
+      "score": 7.094955682754517
+     },
+     {
+      "latent": 5789,
+      "score": 6.575128555297852
+     },
+     {
+      "latent": 5077,
+      "score": 5.6552417278289795
+     },
+     {
+      "latent": 11994,
+      "score": 4.651720285415649
+     },
+     {
+      "latent": 13888,
+      "score": 4.642564058303833
+     },
+     {
+      "latent": 15231,
+      "score": 4.6012550592422485
+     },
+     {
+      "latent": 5360,
+      "score": 3.990330457687378
+     }
+    ]
+   }
+  },
+  {
+   "method": "sae_gender_oracle|retrain",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9331797235023042,
+   "wga": 0.8548387096774194,
+   "group_acc": {
+    "male professor": 0.9769585253456221,
+    "female professor": 0.8548387096774194,
+    "male nurse": 0.9055299539170507,
+    "female nurse": 0.9953917050691244
+   },
+   "aligned_acc": 0.9861751152073732,
+   "conflicting_acc": 0.880184331797235,
+   "gap": 0.10599078341013823,
+   "extra": {
+    "k": 2
+   }
+  }
+ ],
+ "grouping_quality": {
+  "sae_knn": {
+   "score": {
+    "precision": 0.03225806451612903,
+    "recall": 0.07894736842105263,
+    "n_flagged": 93,
+    "n_true": 38,
+    "auroc": 0.5610547776168249
+   },
+   "stop": {
+    "precision": 0.022727272727272728,
+    "recall": 0.047619047619047616,
+    "n_flagged": 88,
+    "n_true": 42,
+    "auroc": 0.6129675567877815
+   }
+  },
+  "sae_knn_dw": {
+   "score": {
+    "precision": 0.16666666666666666,
+    "recall": 0.05263157894736842,
+    "n_flagged": 12,
+    "n_true": 38,
+    "auroc": 0.8727667793336553
+   },
+   "stop": {
+    "precision": 0.15384615384615385,
+    "recall": 0.047619047619047616,
+    "n_flagged": 13,
+    "n_true": 42,
+    "auroc": 0.8500170241743275
+   }
+  },
+  "raw_knn": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 38,
+    "auroc": 0.5432963141799453
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 42,
+    "auroc": 0.5902524441850284
+   }
+  },
+  "sae_gmm": {
+   "score": {
+    "precision": 0.020676691729323307,
+    "recall": 0.2894736842105263,
+    "n_flagged": 532,
+    "n_true": 38,
+    "auroc": 0.5472664842534471
+   },
+   "stop": {
+    "precision": 0.02127659574468085,
+    "recall": 0.2619047619047619,
+    "n_flagged": 517,
+    "n_true": 42,
+    "auroc": 0.5398000875528965
+   }
+  },
+  "sae_gmm_dw": {
+   "score": {
+    "precision": 0.002702702702702703,
+    "recall": 0.05263157894736842,
+    "n_flagged": 740,
+    "n_true": 38,
+    "auroc": 0.23371693760394868
+   },
+   "stop": {
+    "precision": 0.0013386880856760374,
+    "recall": 0.023809523809523808,
+    "n_flagged": 747,
+    "n_true": 42,
+    "auroc": 0.2007636558198356
+   }
+  },
+  "raw_gmm": {
+   "score": {
+    "precision": 0.01734820322180917,
+    "recall": 0.3684210526315789,
+    "n_flagged": 807,
+    "n_true": 38,
+    "auroc": 0.48275122055904285
+   },
+   "stop": {
+    "precision": 0.013959390862944163,
+    "recall": 0.2619047619047619,
+    "n_flagged": 788,
+    "n_true": 42,
+    "auroc": 0.3657035848047083
+   }
+  },
+  "erm_errors": {
+   "score": {
+    "precision": 0.4444444444444444,
+    "recall": 0.10526315789473684,
+    "n_flagged": 9,
+    "n_true": 38,
+    "auroc": 0.9176189709748377
+   },
+   "stop": {
+    "precision": 0.5263157894736842,
+    "recall": 0.23809523809523808,
+    "n_flagged": 19,
+    "n_true": 42,
+    "auroc": 0.9048591857580621
+   }
+  },
+  "sae_knn_conf": {
+   "score": {
+    "precision": 0.053763440860215055,
+    "recall": 0.13157894736842105,
+    "n_flagged": 93,
+    "n_true": 38,
+    "auroc": 0.782539299318633
+   },
+   "stop": {
+    "precision": 0.06818181818181818,
+    "recall": 0.14285714285714285,
+    "n_flagged": 88,
+    "n_true": 42,
+    "auroc": 0.8055839291794347
+   }
+  },
+  "oracle": {
+   "score": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "n_flagged": 38,
+    "n_true": 38
+   },
+   "stop": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "n_flagged": 42,
+    "n_true": 42
+   }
+  }
+ },
+ "sizes": {
+  "train": {
+   "male professor": 3920,
+   "female professor": 80,
+   "male nurse": 80,
+   "female nurse": 3920
+  },
+  "score": {
+   "male professor": 981,
+   "female professor": 19,
+   "male nurse": 19,
+   "female nurse": 981
+  },
+  "stop": {
+   "male professor": 979,
+   "female professor": 21,
+   "male nurse": 21,
+   "female nurse": 979
+  },
+  "test": {
+   "male professor": 434,
+   "female professor": 434,
+   "male nurse": 434,
+   "female nurse": 434
+  }
+ },
+ "erm_score_mistakes": 9,
+ "erm_score_mistakes_conflicting": 4
+}

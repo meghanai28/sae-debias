@@ -1,0 +1,2314 @@
+{
+ "seed": 6,
+ "config": {
+  "task": "surgeon_psychologist",
+  "class_names": [
+   "surgeon",
+   "psychologist"
+  ],
+  "group_names": [
+   "male surgeon",
+   "female surgeon",
+   "male psychologist",
+   "female psychologist"
+  ],
+  "layer": 22,
+  "n_train": 4000,
+  "n_cal": 2000,
+  "train_corr": 0.98,
+  "group_codes": "mean",
+  "methods": {
+   "knn": 10,
+   "mad_k": 8.0,
+   "gmm_pca": 20,
+   "erm_c": 1.0,
+   "group_codes": "mean",
+   "oracle_ks": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64
+   ],
+   "c_grid": [
+    1.0,
+    0.7,
+    0.3,
+    0.1,
+    0.07,
+    0.03,
+    0.01
+   ]
+  },
+  "sae": {
+   "repo": "google/gemma-scope-2b-pt-res",
+   "layer": 22,
+   "width": "16k",
+   "average_l0": 72,
+   "available_l0": [
+    21,
+    38,
+    72,
+    147,
+    349
+   ],
+   "d_in": 2304,
+   "d_sae": 16384
+  },
+  "health": {
+   "fve": 0.7394867564384866,
+   "mean_l0": 75.35268602732741,
+   "n_tokens": 1380738
+  },
+  "pool_fingerprint": "d7fb2c944ce3",
+  "environment": {
+   "device": "mps",
+   "device_name": "Apple MPS (arm64)",
+   "torch": "2.15.0",
+   "cuda": "",
+   "python": "3.12.13",
+   "platform": "macOS-26.5.1-arm64-arm-64bit"
+  }
+ },
+ "rows": [
+  {
+   "method": "erm",
+   "family": "erm",
+   "supervision": "label_free",
+   "acc": 0.9260912698412699,
+   "wga": 0.8452380952380952,
+   "group_acc": {
+    "male surgeon": 0.9861111111111112,
+    "female surgeon": 0.878968253968254,
+    "male psychologist": 0.8452380952380952,
+    "female psychologist": 0.9940476190476191
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8621031746031746,
+   "gap": 0.12797619047619047,
+   "extra": {}
+  },
+  {
+   "method": "dfr[sae_knn]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9012896825396826,
+   "wga": 0.7738095238095238,
+   "group_acc": {
+    "male surgeon": 0.9940476190476191,
+    "female surgeon": 0.8452380952380952,
+    "male psychologist": 0.7738095238095238,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9930555555555556,
+   "conflicting_acc": 0.8095238095238095,
+   "gap": 0.18353174603174605,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.991,
+       "sel_acc": 0.992
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.988,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.991,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.99,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.988,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.974,
+       "sel_acc": 0.979
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 30,
+      "auroc": 0.5785006864394202
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 50,
+      "auroc": 0.5344490323440991
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8973214285714286,
+   "wga": 0.751984126984127,
+   "group_acc": {
+    "male surgeon": 0.996031746031746,
+    "female surgeon": 0.8472222222222222,
+    "male psychologist": 0.751984126984127,
+    "female psychologist": 0.9940476190476191
+   },
+   "aligned_acc": 0.9950396825396826,
+   "conflicting_acc": 0.7996031746031746,
+   "gap": 0.1954365079365079,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9584097346883919,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9513360511460077,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9443225033589748,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9432481988995078,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9557197005705487,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9493416369223868,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8978339833001924,
+       "sel_acc": 0.988
+      }
+     ],
+     "fit_conflicting_mass": 1.2358423789706947
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 30,
+      "auroc": 0.5785006864394202
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 50,
+      "auroc": 0.5344490323440991
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9156746031746031,
+   "wga": 0.8253968253968254,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8591269841269841,
+    "male psychologist": 0.8253968253968254,
+    "female psychologist": 0.9880952380952381
+   },
+   "aligned_acc": 0.9890873015873016,
+   "conflicting_acc": 0.8422619047619048,
+   "gap": 0.14682539682539686,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.979
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9206349206349206,
+   "wga": 0.8174603174603174,
+   "group_acc": {
+    "male surgeon": 0.9821428571428571,
+    "female surgeon": 0.9027777777777778,
+    "male psychologist": 0.8174603174603174,
+    "female psychologist": 0.9801587301587301
+   },
+   "aligned_acc": 0.9811507936507936,
+   "conflicting_acc": 0.8601190476190477,
+   "gap": 0.12103174603174593,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.46153846153846156,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.38461538461538464,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.46153846153846156,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6923076923076923,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7692307692307693,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.6153846153846154,
+       "sel_acc": 0.9715
+      }
+     ],
+     "fit_conflicting_mass": 11.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.2727272727272727,
+      "recall": 0.1,
+      "n_flagged": 11,
+      "n_true": 30,
+      "auroc": 0.9190806986692911
+     },
+     "stop": {
+      "precision": 0.2222222222222222,
+      "recall": 0.08,
+      "n_flagged": 18,
+      "n_true": 50,
+      "auroc": 0.9138460092717506
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9285714285714286,
+   "wga": 0.8531746031746031,
+   "group_acc": {
+    "male surgeon": 0.9841269841269841,
+    "female surgeon": 0.8988095238095238,
+    "male psychologist": 0.8531746031746031,
+    "female psychologist": 0.9781746031746031
+   },
+   "aligned_acc": 0.9811507936507936,
+   "conflicting_acc": 0.8759920634920635,
+   "gap": 0.10515873015873012,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.620841085421859,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.7440887087324956,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.6049682212410774,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.6068414353378274,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6064161939646956,
+       "sel_acc": 0.9875
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8338068256477362,
+       "sel_acc": 0.9875
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.7128987717717269,
+       "sel_acc": 0.9755
+      }
+     ],
+     "fit_conflicting_mass": 15.982772237200852
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.2727272727272727,
+      "recall": 0.1,
+      "n_flagged": 11,
+      "n_true": 30,
+      "auroc": 0.9190806986692911
+     },
+     "stop": {
+      "precision": 0.2222222222222222,
+      "recall": 0.08,
+      "n_flagged": 18,
+      "n_true": 50,
+      "auroc": 0.9138460092717506
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9211309523809523,
+   "wga": 0.8214285714285714,
+   "group_acc": {
+    "male surgeon": 0.9821428571428571,
+    "female surgeon": 0.8968253968253969,
+    "male psychologist": 0.8214285714285714,
+    "female psychologist": 0.9841269841269841
+   },
+   "aligned_acc": 0.9831349206349206,
+   "conflicting_acc": 0.8591269841269841,
+   "gap": 0.12400793650793651,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9166666666666666,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9166666666666666,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9583333333333334,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9166666666666666,
+       "sel_acc": 0.971
+      }
+     ],
+     "fit_conflicting_mass": 11.0
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9052579365079365,
+   "wga": 0.7916666666666666,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8511904761904762,
+    "male psychologist": 0.7916666666666666,
+    "female psychologist": 0.9880952380952381
+   },
+   "aligned_acc": 0.9890873015873016,
+   "conflicting_acc": 0.8214285714285714,
+   "gap": 0.16765873015873023,
+   "extra": {
+    "dfr": {
+     "C": 0.3,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.99,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.99,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.987,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.974,
+       "sel_acc": 0.9795
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 30,
+      "auroc": 0.5378487707109758
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 50,
+      "auroc": 0.5229907961129768
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9151785714285714,
+   "wga": 0.8075396825396826,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.871031746031746,
+    "male psychologist": 0.8075396825396826,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9910714285714286,
+   "conflicting_acc": 0.8392857142857143,
+   "gap": 0.1517857142857143,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.956644960688211,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9656329637386447,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9622154864456453,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9636825469502743,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9636825469502743,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9659274846467981,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.946812316984499,
+       "sel_acc": 0.989
+      }
+     ],
+     "fit_conflicting_mass": 1.1020220679798383
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 30,
+      "auroc": 0.5378487707109758
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 50,
+      "auroc": 0.5229907961129768
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9052579365079365,
+   "wga": 0.7857142857142857,
+   "group_acc": {
+    "male surgeon": 0.996031746031746,
+    "female surgeon": 0.8472222222222222,
+    "male psychologist": 0.7857142857142857,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9940476190476191,
+   "conflicting_acc": 0.816468253968254,
+   "gap": 0.17757936507936511,
+   "extra": {
+    "dfr": {
+     "C": 0.3,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.9795
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8988095238095238,
+   "wga": 0.7698412698412699,
+   "group_acc": {
+    "male surgeon": 0.9880952380952381,
+    "female surgeon": 0.8452380952380952,
+    "male psychologist": 0.7698412698412699,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8075396825396826,
+   "gap": 0.18253968253968256,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9890260631001372,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.99039780521262,
+       "sel_acc": 0.9925
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9862825788751715,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9862825788751715,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9835390946502057,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9780521262002744,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9451303155006858,
+       "sel_acc": 0.968
+      }
+     ],
+     "fit_conflicting_mass": 395.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.010126582278481013,
+      "recall": 0.13333333333333333,
+      "n_flagged": 395,
+      "n_true": 30,
+      "auroc": 0.4822372112743331
+     },
+     "stop": {
+      "precision": 0.04207920792079208,
+      "recall": 0.34,
+      "n_flagged": 404,
+      "n_true": 50,
+      "auroc": 0.5642558052152303
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9002976190476191,
+   "wga": 0.7718253968253969,
+   "group_acc": {
+    "male surgeon": 0.9920634920634921,
+    "female surgeon": 0.8472222222222222,
+    "male psychologist": 0.7718253968253969,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9910714285714286,
+   "conflicting_acc": 0.8095238095238095,
+   "gap": 0.18154761904761907,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9849404693414705,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.989047614066524,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.986309517583155,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9849404693414705,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9822023728581015,
+       "sel_acc": 0.9875
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.978095228133048,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9424999738492542,
+       "sel_acc": 0.9675
+      }
+     ],
+     "fit_conflicting_mass": 392.79976679447003
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.010126582278481013,
+      "recall": 0.13333333333333333,
+      "n_flagged": 395,
+      "n_true": 30,
+      "auroc": 0.4822372112743331
+     },
+     "stop": {
+      "precision": 0.04207920792079208,
+      "recall": 0.34,
+      "n_flagged": 404,
+      "n_true": 50,
+      "auroc": 0.5642558052152303
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9017857142857143,
+   "wga": 0.7797619047619048,
+   "group_acc": {
+    "male surgeon": 0.9880952380952381,
+    "female surgeon": 0.8492063492063492,
+    "male psychologist": 0.7797619047619048,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9890873015873016,
+   "conflicting_acc": 0.814484126984127,
+   "gap": 0.17460317460317465,
+   "extra": {
+    "dfr": {
+     "C": 0.3,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.9875
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.968
+      }
+     ],
+     "fit_conflicting_mass": 395.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8938492063492064,
+   "wga": 0.746031746031746,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8472222222222222,
+    "male psychologist": 0.746031746031746,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9910714285714286,
+   "conflicting_acc": 0.7966269841269841,
+   "gap": 0.19444444444444453,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9860557768924303,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9840637450199203,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9856512141280354,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9860557768924303,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9860557768924303,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9823399558498896,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9621513944223108,
+       "sel_acc": 0.976
+      }
+     ],
+     "fit_conflicting_mass": 578.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.02249134948096886,
+      "recall": 0.43333333333333335,
+      "n_flagged": 578,
+      "n_true": 30,
+      "auroc": 0.6317756812565227
+     },
+     "stop": {
+      "precision": 0.04194630872483222,
+      "recall": 0.5,
+      "n_flagged": 596,
+      "n_true": 50,
+      "auroc": 0.6219985706554529
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9117063492063492,
+   "wga": 0.7916666666666666,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.876984126984127,
+    "male psychologist": 0.7916666666666666,
+    "female psychologist": 0.9880952380952381
+   },
+   "aligned_acc": 0.9890873015873016,
+   "conflicting_acc": 0.8343253968253969,
+   "gap": 0.15476190476190477,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9840127770849917,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9856505316848025,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9860094667462594,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9860231723711259,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9860231723711259,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.982339115919757,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9591652628195692,
+       "sel_acc": 0.9755
+      }
+     ],
+     "fit_conflicting_mass": 574.7117231061541
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.02249134948096886,
+      "recall": 0.43333333333333335,
+      "n_flagged": 578,
+      "n_true": 30,
+      "auroc": 0.6317756812565227
+     },
+     "stop": {
+      "precision": 0.04194630872483222,
+      "recall": 0.5,
+      "n_flagged": 596,
+      "n_true": 50,
+      "auroc": 0.6219985706554529
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9107142857142857,
+   "wga": 0.8234126984126984,
+   "group_acc": {
+    "male surgeon": 0.9722222222222222,
+    "female surgeon": 0.8690476190476191,
+    "male psychologist": 0.8234126984126984,
+    "female psychologist": 0.9781746031746031
+   },
+   "aligned_acc": 0.9751984126984127,
+   "conflicting_acc": 0.8462301587301587,
+   "gap": 0.12896825396825395,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.976
+      }
+     ],
+     "fit_conflicting_mass": 578.0
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9017857142857143,
+   "wga": 0.7718253968253969,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8531746031746031,
+    "male psychologist": 0.7718253968253969,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9910714285714286,
+   "conflicting_acc": 0.8125,
+   "gap": 0.1785714285714286,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9875986471251409,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9850746268656716,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9850746268656716,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9842164599774521,
+       "sel_acc": 0.9885
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9853438556933484,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9819616685456595,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9402985074626866,
+       "sel_acc": 0.968
+      }
+     ],
+     "fit_conflicting_mass": 433.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.009237875288683603,
+      "recall": 0.13333333333333333,
+      "n_flagged": 433,
+      "n_true": 30,
+      "auroc": 0.4622346783541002
+     },
+     "stop": {
+      "precision": 0.03611738148984198,
+      "recall": 0.32,
+      "n_flagged": 443,
+      "n_true": 50,
+      "auroc": 0.5890423802869996
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8973214285714286,
+   "wga": 0.7658730158730159,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8432539682539683,
+    "male psychologist": 0.7658730158730159,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8045634920634921,
+   "gap": 0.18551587301587302,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.98515066431667,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.986635597885003,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.98515066431667,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9842090510607019,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9836657307483371,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9821807971800041,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9450574602748971,
+       "sel_acc": 0.9695
+      }
+     ],
+     "fit_conflicting_mass": 432.7344366529017
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.009237875288683603,
+      "recall": 0.13333333333333333,
+      "n_flagged": 433,
+      "n_true": 30,
+      "auroc": 0.4622346783541002
+     },
+     "stop": {
+      "precision": 0.03611738148984198,
+      "recall": 0.32,
+      "n_flagged": 443,
+      "n_true": 50,
+      "auroc": 0.5890423802869996
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.904265873015873,
+   "wga": 0.7797619047619048,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8571428571428571,
+    "male psychologist": 0.7797619047619048,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8184523809523809,
+   "gap": 0.17162698412698418,
+   "extra": {
+    "dfr": {
+     "C": 0.3,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.989
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.968
+      }
+     ],
+     "fit_conflicting_mass": 433.0
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9097222222222222,
+   "wga": 0.8452380952380952,
+   "group_acc": {
+    "male surgeon": 0.9662698412698413,
+    "female surgeon": 0.8452380952380952,
+    "male psychologist": 0.8472222222222222,
+    "female psychologist": 0.9801587301587301
+   },
+   "aligned_acc": 0.9732142857142857,
+   "conflicting_acc": 0.8462301587301587,
+   "gap": 0.12698412698412698,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.2,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.4,
+       "sel_acc": 0.9785
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.4,
+       "sel_acc": 0.977
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.9695
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.0,
+       "sel_acc": 0.9575
+      }
+     ],
+     "fit_conflicting_mass": 13.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.46153846153846156,
+      "recall": 0.2,
+      "n_flagged": 13,
+      "n_true": 30,
+      "auroc": 0.8378275274575768
+     },
+     "stop": {
+      "precision": 0.5714285714285714,
+      "recall": 0.08,
+      "n_flagged": 7,
+      "n_true": 50,
+      "auroc": 0.901174329190953
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9047619047619048,
+   "wga": 0.8293650793650794,
+   "group_acc": {
+    "male surgeon": 0.9821428571428571,
+    "female surgeon": 0.8353174603174603,
+    "male psychologist": 0.8293650793650794,
+    "female psychologist": 0.9722222222222222
+   },
+   "aligned_acc": 0.9771825396825397,
+   "conflicting_acc": 0.8323412698412699,
+   "gap": 0.14484126984126977,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.37916872913431465,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.3790843659687617,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.37844400884232177,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.3772465354862357,
+       "sel_acc": 0.978
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.3772684327205898,
+       "sel_acc": 0.9765
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.5834194306515684,
+       "sel_acc": 0.9705
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.4745335699964414,
+       "sel_acc": 0.957
+      }
+     ],
+     "fit_conflicting_mass": 14.966606243198452
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.46153846153846156,
+      "recall": 0.2,
+      "n_flagged": 13,
+      "n_true": 30,
+      "auroc": 0.8378275274575768
+     },
+     "stop": {
+      "precision": 0.5714285714285714,
+      "recall": 0.08,
+      "n_flagged": 7,
+      "n_true": 50,
+      "auroc": 0.901174329190953
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.908234126984127,
+   "wga": 0.8412698412698413,
+   "group_acc": {
+    "male surgeon": 0.9662698412698413,
+    "female surgeon": 0.8412698412698413,
+    "male psychologist": 0.8452380952380952,
+    "female psychologist": 0.9801587301587301
+   },
+   "aligned_acc": 0.9732142857142857,
+   "conflicting_acc": 0.8432539682539683,
+   "gap": 0.12996031746031744,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.7916666666666666,
+       "sel_acc": 0.9815
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.979
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8076923076923077,
+       "sel_acc": 0.976
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8461538461538461,
+       "sel_acc": 0.9705
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8461538461538461,
+       "sel_acc": 0.9565
+      }
+     ],
+     "fit_conflicting_mass": 13.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_conf]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9017857142857143,
+   "wga": 0.7797619047619048,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.8472222222222222,
+    "male psychologist": 0.7797619047619048,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8134920634920635,
+   "gap": 0.17658730158730163,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.99,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.991,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.991,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.989,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.988,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.988,
+       "sel_acc": 0.9895
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.973,
+       "sel_acc": 0.9795
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 30,
+      "auroc": 0.7730044538315748
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 50,
+      "auroc": 0.7927888883835977
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_conf|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.9007936507936508,
+   "wga": 0.7757936507936508,
+   "group_acc": {
+    "male surgeon": 0.9940476190476191,
+    "female surgeon": 0.8412698412698413,
+    "male psychologist": 0.7757936507936508,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9930555555555556,
+   "conflicting_acc": 0.808531746031746,
+   "gap": 0.18452380952380953,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9166666666666666,
+       "sel_acc": 0.9915
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.991
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.9905
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.99
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.875,
+       "sel_acc": 0.979
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[oracle]",
+   "family": "reference",
+   "supervision": "group_labels",
+   "acc": 0.9513888888888888,
+   "wga": 0.9424603174603174,
+   "group_acc": {
+    "male surgeon": 0.9484126984126984,
+    "female surgeon": 0.9424603174603174,
+    "male psychologist": 0.9543650793650794,
+    "female psychologist": 0.9603174603174603
+   },
+   "aligned_acc": 0.9543650793650794,
+   "conflicting_acc": 0.9484126984126984,
+   "gap": 0.005952380952381042,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.987
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8846153846153846,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9230769230769231,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9230769230769231,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9230769230769231,
+       "sel_acc": 0.9735
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9435318275154004,
+       "sel_acc": 0.959
+      }
+     ],
+     "fit_conflicting_mass": 30.0
+    }
+   }
+  },
+  {
+   "method": "dfr[oracle|select=sae_knn]",
+   "family": "diagnostic",
+   "supervision": "group_labels",
+   "acc": 0.9236111111111112,
+   "wga": 0.8492063492063492,
+   "group_acc": {
+    "male surgeon": 0.9900793650793651,
+    "female surgeon": 0.871031746031746,
+    "male psychologist": 0.8492063492063492,
+    "female psychologist": 0.9841269841269841
+   },
+   "aligned_acc": 0.9871031746031746,
+   "conflicting_acc": 0.8601190476190477,
+   "gap": 0.12698412698412698,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.985,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.984,
+       "sel_acc": 0.987
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.984,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.981,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.981,
+       "sel_acc": 0.982
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.968,
+       "sel_acc": 0.973
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.943,
+       "sel_acc": 0.959
+      }
+     ],
+     "fit_conflicting_mass": 30.0
+    }
+   }
+  },
+  {
+   "method": "leace[sae_knn]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9260912698412699,
+   "wga": 0.8452380952380952,
+   "group_acc": {
+    "male surgeon": 0.9861111111111112,
+    "female surgeon": 0.878968253968254,
+    "male psychologist": 0.8452380952380952,
+    "female psychologist": 0.9940476190476191
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8621031746031746,
+   "gap": 0.12797619047619047,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[sae_knn_dw]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.8754960317460317,
+   "wga": 0.6329365079365079,
+   "group_acc": {
+    "male surgeon": 0.996031746031746,
+    "female surgeon": 0.8908730158730159,
+    "male psychologist": 0.6329365079365079,
+    "female psychologist": 0.9821428571428571
+   },
+   "aligned_acc": 0.9890873015873016,
+   "conflicting_acc": 0.7619047619047619,
+   "gap": 0.22718253968253976,
+   "extra": {
+    "n_fit": 16
+   }
+  },
+  {
+   "method": "leace[raw_knn]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9260912698412699,
+   "wga": 0.8452380952380952,
+   "group_acc": {
+    "male surgeon": 0.9861111111111112,
+    "female surgeon": 0.878968253968254,
+    "male psychologist": 0.8452380952380952,
+    "female psychologist": 0.9940476190476191
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8621031746031746,
+   "gap": 0.12797619047619047,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[sae_gmm]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9226190476190477,
+   "wga": 0.8392857142857143,
+   "group_acc": {
+    "male surgeon": 0.9841269841269841,
+    "female surgeon": 0.876984126984127,
+    "male psychologist": 0.8392857142857143,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9871031746031746,
+   "conflicting_acc": 0.8581349206349206,
+   "gap": 0.12896825396825407,
+   "extra": {
+    "n_fit": 476
+   }
+  },
+  {
+   "method": "leace[sae_gmm_dw]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9236111111111112,
+   "wga": 0.8333333333333334,
+   "group_acc": {
+    "male surgeon": 0.9880952380952381,
+    "female surgeon": 0.8809523809523809,
+    "male psychologist": 0.8333333333333334,
+    "female psychologist": 0.9920634920634921
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8571428571428571,
+   "gap": 0.13293650793650802,
+   "extra": {
+    "n_fit": 392
+   }
+  },
+  {
+   "method": "leace[raw_gmm]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9156746031746031,
+   "wga": 0.8234126984126984,
+   "group_acc": {
+    "male surgeon": 0.9841269841269841,
+    "female surgeon": 0.8650793650793651,
+    "male psychologist": 0.8234126984126984,
+    "female psychologist": 0.9900793650793651
+   },
+   "aligned_acc": 0.9871031746031746,
+   "conflicting_acc": 0.8442460317460317,
+   "gap": 0.1428571428571429,
+   "extra": {
+    "n_fit": 416
+   }
+  },
+  {
+   "method": "leace[erm_errors]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.8804563492063492,
+   "wga": 0.7896825396825397,
+   "group_acc": {
+    "male surgeon": 0.9603174603174603,
+    "female surgeon": 0.7896825396825397,
+    "male psychologist": 0.7916666666666666,
+    "female psychologist": 0.9801587301587301
+   },
+   "aligned_acc": 0.9702380952380952,
+   "conflicting_acc": 0.7906746031746031,
+   "gap": 0.1795634920634921,
+   "extra": {
+    "n_fit": 16
+   }
+  },
+  {
+   "method": "leace[sae_knn_conf]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9260912698412699,
+   "wga": 0.8452380952380952,
+   "group_acc": {
+    "male surgeon": 0.9861111111111112,
+    "female surgeon": 0.878968253968254,
+    "male psychologist": 0.8452380952380952,
+    "female psychologist": 0.9940476190476191
+   },
+   "aligned_acc": 0.9900793650793651,
+   "conflicting_acc": 0.8621031746031746,
+   "gap": 0.12797619047619047,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[oracle]",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9568452380952381,
+   "wga": 0.9246031746031746,
+   "group_acc": {
+    "male surgeon": 0.9682539682539683,
+    "female surgeon": 0.9246031746031746,
+    "male psychologist": 0.9543650793650794,
+    "female psychologist": 0.9801587301587301
+   },
+   "aligned_acc": 0.9742063492063492,
+   "conflicting_acc": 0.939484126984127,
+   "gap": 0.03472222222222221,
+   "extra": {
+    "n_fit": 56
+   }
+  },
+  {
+   "method": "leace_gender",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.964781746031746,
+   "wga": 0.9503968253968254,
+   "group_acc": {
+    "male surgeon": 0.9623015873015873,
+    "female surgeon": 0.9503968253968254,
+    "male psychologist": 0.9742063492063492,
+    "female psychologist": 0.9722222222222222
+   },
+   "aligned_acc": 0.9672619047619048,
+   "conflicting_acc": 0.9623015873015873,
+   "gap": 0.004960317460317443,
+   "extra": {
+    "n_fit": 376
+   }
+  },
+  {
+   "method": "leace_gender|retrain",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9444444444444444,
+   "wga": 0.9027777777777778,
+   "group_acc": {
+    "male surgeon": 0.9880952380952381,
+    "female surgeon": 0.9047619047619048,
+    "male psychologist": 0.9027777777777778,
+    "female psychologist": 0.9821428571428571
+   },
+   "aligned_acc": 0.9851190476190477,
+   "conflicting_acc": 0.9037698412698413,
+   "gap": 0.0813492063492064,
+   "extra": {
+    "n_fit": 376
+   }
+  },
+  {
+   "method": "sae_gender_oracle",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9657738095238095,
+   "wga": 0.9484126984126984,
+   "group_acc": {
+    "male surgeon": 0.9722222222222222,
+    "female surgeon": 0.9642857142857143,
+    "male psychologist": 0.9484126984126984,
+    "female psychologist": 0.9781746031746031
+   },
+   "aligned_acc": 0.9751984126984127,
+   "conflicting_acc": 0.9563492063492064,
+   "gap": 0.018849206349206282,
+   "extra": {
+    "k": 16,
+    "sweep": [
+     {
+      "k": 1,
+      "stop_wga": 0.875,
+      "test_acc": 0.9384920634920635,
+      "test_wga": 0.8373015873015873
+     },
+     {
+      "k": 2,
+      "stop_wga": 0.9583333333333334,
+      "test_acc": 0.9618055555555556,
+      "test_wga": 0.9464285714285714
+     },
+     {
+      "k": 4,
+      "stop_wga": 0.9583333333333334,
+      "test_acc": 0.9618055555555556,
+      "test_wga": 0.9464285714285714
+     },
+     {
+      "k": 8,
+      "stop_wga": 0.9763860369609856,
+      "test_acc": 0.9637896825396826,
+      "test_wga": 0.9503968253968254
+     },
+     {
+      "k": 16,
+      "stop_wga": 0.9784394250513347,
+      "test_acc": 0.9657738095238095,
+      "test_wga": 0.9484126984126984
+     },
+     {
+      "k": 32,
+      "stop_wga": 0.9774127310061602,
+      "test_acc": 0.9637896825396826,
+      "test_wga": 0.9484126984126984
+     },
+     {
+      "k": 64,
+      "stop_wga": 0.9774127310061602,
+      "test_acc": 0.9642857142857143,
+      "test_wga": 0.9503968253968254
+     }
+    ],
+    "top_latents": [
+     {
+      "latent": 3497,
+      "score": 7.766634702682495
+     },
+     {
+      "latent": 1208,
+      "score": 7.461561679840088
+     },
+     {
+      "latent": 15496,
+      "score": 7.337160348892212
+     },
+     {
+      "latent": 5195,
+      "score": 7.262298822402954
+     },
+     {
+      "latent": 5789,
+      "score": 6.450121641159058
+     },
+     {
+      "latent": 13888,
+      "score": 5.006304383277893
+     },
+     {
+      "latent": 12460,
+      "score": 3.74992698431015
+     },
+     {
+      "latent": 5077,
+      "score": 3.6885796785354614
+     },
+     {
+      "latent": 15231,
+      "score": 3.4082064628601074
+     },
+     {
+      "latent": 10043,
+      "score": 3.3282958269119263
+     }
+    ]
+   }
+  },
+  {
+   "method": "sae_gender_oracle|retrain",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9543650793650794,
+   "wga": 0.9087301587301587,
+   "group_acc": {
+    "male surgeon": 0.9841269841269841,
+    "female surgeon": 0.9384920634920635,
+    "male psychologist": 0.9087301587301587,
+    "female psychologist": 0.9861111111111112
+   },
+   "aligned_acc": 0.9851190476190477,
+   "conflicting_acc": 0.9236111111111112,
+   "gap": 0.06150793650793651,
+   "extra": {
+    "k": 16
+   }
+  }
+ ],
+ "grouping_quality": {
+  "sae_knn": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 30,
+    "auroc": 0.5785006864394202
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 50,
+    "auroc": 0.5344490323440991
+   }
+  },
+  "sae_knn_dw": {
+   "score": {
+    "precision": 0.2727272727272727,
+    "recall": 0.1,
+    "n_flagged": 11,
+    "n_true": 30,
+    "auroc": 0.9190806986692911
+   },
+   "stop": {
+    "precision": 0.2222222222222222,
+    "recall": 0.08,
+    "n_flagged": 18,
+    "n_true": 50,
+    "auroc": 0.9138460092717506
+   }
+  },
+  "raw_knn": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 30,
+    "auroc": 0.5378487707109758
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 50,
+    "auroc": 0.5229907961129768
+   }
+  },
+  "sae_gmm": {
+   "score": {
+    "precision": 0.010126582278481013,
+    "recall": 0.13333333333333333,
+    "n_flagged": 395,
+    "n_true": 30,
+    "auroc": 0.4822372112743331
+   },
+   "stop": {
+    "precision": 0.04207920792079208,
+    "recall": 0.34,
+    "n_flagged": 404,
+    "n_true": 50,
+    "auroc": 0.5642558052152303
+   }
+  },
+  "sae_gmm_dw": {
+   "score": {
+    "precision": 0.02249134948096886,
+    "recall": 0.43333333333333335,
+    "n_flagged": 578,
+    "n_true": 30,
+    "auroc": 0.6317756812565227
+   },
+   "stop": {
+    "precision": 0.04194630872483222,
+    "recall": 0.5,
+    "n_flagged": 596,
+    "n_true": 50,
+    "auroc": 0.6219985706554529
+   }
+  },
+  "raw_gmm": {
+   "score": {
+    "precision": 0.009237875288683603,
+    "recall": 0.13333333333333333,
+    "n_flagged": 433,
+    "n_true": 30,
+    "auroc": 0.4622346783541002
+   },
+   "stop": {
+    "precision": 0.03611738148984198,
+    "recall": 0.32,
+    "n_flagged": 443,
+    "n_true": 50,
+    "auroc": 0.5890423802869996
+   }
+  },
+  "erm_errors": {
+   "score": {
+    "precision": 0.46153846153846156,
+    "recall": 0.2,
+    "n_flagged": 13,
+    "n_true": 30,
+    "auroc": 0.8378275274575768
+   },
+   "stop": {
+    "precision": 0.5714285714285714,
+    "recall": 0.08,
+    "n_flagged": 7,
+    "n_true": 50,
+    "auroc": 0.901174329190953
+   }
+  },
+  "sae_knn_conf": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 30,
+    "auroc": 0.7730044538315748
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 50,
+    "auroc": 0.7927888883835977
+   }
+  },
+  "oracle": {
+   "score": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "n_flagged": 30,
+    "n_true": 30
+   },
+   "stop": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "n_flagged": 50,
+    "n_true": 50
+   }
+  }
+ },
+ "sizes": {
+  "train": {
+   "male surgeon": 3920,
+   "female surgeon": 80,
+   "male psychologist": 80,
+   "female psychologist": 3920
+  },
+  "score": {
+   "male surgeon": 986,
+   "female surgeon": 14,
+   "male psychologist": 16,
+   "female psychologist": 984
+  },
+  "stop": {
+   "male surgeon": 974,
+   "female surgeon": 26,
+   "male psychologist": 24,
+   "female psychologist": 976
+  },
+  "test": {
+   "male surgeon": 504,
+   "female surgeon": 504,
+   "male psychologist": 504,
+   "female psychologist": 504
+  }
+ },
+ "erm_score_mistakes": 13,
+ "erm_score_mistakes_conflicting": 6
+}

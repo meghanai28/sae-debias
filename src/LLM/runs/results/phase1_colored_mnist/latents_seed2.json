@@ -1,0 +1,613 @@
+{
+ "seed": 2,
+ "erm": {
+  "acc": 0.8752,
+  "wga": 0.3592233009708738,
+  "matched_acc": 1.0,
+  "mismatched_acc": 0.8613333333333333
+ },
+ "gender_top": [
+  227,
+  198,
+  188,
+  202,
+  79,
+  371,
+  12,
+  423,
+  327,
+  129
+ ],
+ "ranks": {
+  "attribution": [
+   448,
+   37
+  ],
+  "decision": [
+   210,
+   49
+  ],
+  "against_label": [
+   165,
+   146
+  ],
+  "random": [
+   110,
+   292
+  ],
+  "labeled": [
+   1,
+   2
+  ]
+ },
+ "overlap16": {
+  "attribution": 3,
+  "decision": 2,
+  "against_label": 2,
+  "random": 0,
+  "labeled": 16
+ },
+ "top10": {
+  "attribution": [
+   371,
+   305,
+   59,
+   368,
+   445,
+   239,
+   270,
+   192,
+   50,
+   10
+  ],
+  "decision": [
+   210,
+   153,
+   336,
+   90,
+   89,
+   331,
+   23,
+   385,
+   188,
+   365
+  ],
+  "against_label": [
+   210,
+   67,
+   371,
+   195,
+   241,
+   468,
+   12,
+   152,
+   90,
+   127
+  ],
+  "random": [
+   44,
+   24,
+   495,
+   286,
+   484,
+   146,
+   60,
+   450,
+   281,
+   468
+  ],
+  "labeled": [
+   227,
+   198,
+   188,
+   202,
+   79,
+   371,
+   12,
+   423,
+   327,
+   129
+  ]
+ },
+ "sweeps": {
+  "attribution": [
+   {
+    "k": 0,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8752,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8613333333333333,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 1,
+    "stop_acc": 0.9974,
+    "stop_bal_acc": 0.5357142857142857,
+    "stop_true_balanced": 0.9582529946950216,
+    "test_acc": 0.8777,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8641111111111112,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 2,
+    "stop_acc": 0.9976,
+    "stop_bal_acc": 0.5714285714285714,
+    "stop_true_balanced": 0.9583549730756049,
+    "test_acc": 0.8812,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.868,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 4,
+    "stop_acc": 0.9974,
+    "stop_bal_acc": 0.57132829064237,
+    "stop_true_balanced": 0.9532003339003472,
+    "test_acc": 0.8867,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8741111111111111,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 8,
+    "stop_acc": 0.9974,
+    "stop_bal_acc": 0.6425563004985387,
+    "stop_true_balanced": 0.9582529946950216,
+    "test_acc": 0.8774,
+    "test_wga": 0.4563106796116505,
+    "test_mismatched_acc": 0.8637777777777778,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 16,
+    "stop_acc": 0.9958,
+    "stop_bal_acc": 0.6773680591370123,
+    "stop_true_balanced": 0.9523845068556807,
+    "test_acc": 0.8614,
+    "test_wga": 0.3883495145631068,
+    "test_mismatched_acc": 0.8461111111111111,
+    "test_matched_acc": 0.999
+   },
+   {
+    "k": 32,
+    "stop_acc": 0.9858,
+    "stop_bal_acc": 0.7435820296831127,
+    "stop_true_balanced": 0.9270749446478171,
+    "test_acc": 0.8175,
+    "test_wga": 0.17475728155339806,
+    "test_mismatched_acc": 0.798,
+    "test_matched_acc": 0.993
+   },
+   {
+    "k": 64,
+    "stop_acc": 0.9648,
+    "stop_bal_acc": 0.6618245372758008,
+    "stop_true_balanced": 0.8557352851504759,
+    "test_acc": 0.77,
+    "test_wga": 0.02912621359223301,
+    "test_mismatched_acc": 0.7475555555555555,
+    "test_matched_acc": 0.972
+   }
+  ],
+  "decision": [
+   {
+    "k": 0,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8752,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8613333333333333,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 1,
+    "stop_acc": 0.9954,
+    "stop_bal_acc": 0.4990974729241877,
+    "stop_true_balanced": 0.952180550094514,
+    "test_acc": 0.8481,
+    "test_wga": 0.30927835051546393,
+    "test_mismatched_acc": 0.8316666666666667,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 2,
+    "stop_acc": 0.9956,
+    "stop_bal_acc": 0.5348117586384734,
+    "stop_true_balanced": 0.9573351892697717,
+    "test_acc": 0.8462,
+    "test_wga": 0.30927835051546393,
+    "test_mismatched_acc": 0.8295555555555556,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 4,
+    "stop_acc": 0.9956,
+    "stop_bal_acc": 0.5348117586384734,
+    "stop_true_balanced": 0.9573351892697717,
+    "test_acc": 0.8447,
+    "test_wga": 0.30927835051546393,
+    "test_mismatched_acc": 0.8278888888888889,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 8,
+    "stop_acc": 0.9906,
+    "stop_bal_acc": 0.5323047389834393,
+    "stop_true_balanced": 0.94468040816584,
+    "test_acc": 0.8105,
+    "test_wga": 0.02912621359223301,
+    "test_mismatched_acc": 0.7903333333333333,
+    "test_matched_acc": 0.992
+   },
+   {
+    "k": 16,
+    "stop_acc": 0.933,
+    "stop_bal_acc": 0.5034238725574466,
+    "stop_true_balanced": 0.8546787050217519,
+    "test_acc": 0.7315,
+    "test_wga": 0.0,
+    "test_mismatched_acc": 0.7077777777777777,
+    "test_matched_acc": 0.945
+   },
+   {
+    "k": 32,
+    "stop_acc": 0.8742,
+    "stop_bal_acc": 0.4739413214142456,
+    "stop_true_balanced": 0.7792231139781871,
+    "test_acc": 0.6716,
+    "test_wga": 0.0,
+    "test_mismatched_acc": 0.6476666666666666,
+    "test_matched_acc": 0.887
+   },
+   {
+    "k": 64,
+    "stop_acc": 0.5278,
+    "stop_bal_acc": 0.30025499971348346,
+    "stop_true_balanced": 0.45101673496765077,
+    "test_acc": 0.4951,
+    "test_wga": 0.0,
+    "test_mismatched_acc": 0.49177777777777776,
+    "test_matched_acc": 0.525
+   }
+  ],
+  "against_label": [
+   {
+    "k": 0,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8752,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8613333333333333,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 1,
+    "stop_acc": 0.9954,
+    "stop_bal_acc": 0.4990974729241877,
+    "stop_true_balanced": 0.952180550094514,
+    "test_acc": 0.8481,
+    "test_wga": 0.30927835051546393,
+    "test_mismatched_acc": 0.8316666666666667,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 2,
+    "stop_acc": 0.9946,
+    "stop_bal_acc": 0.49869634977938226,
+    "stop_true_balanced": 0.9467199757775063,
+    "test_acc": 0.847,
+    "test_wga": 0.28865979381443296,
+    "test_mismatched_acc": 0.8304444444444444,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 4,
+    "stop_acc": 0.9948,
+    "stop_bal_acc": 0.534410635493668,
+    "stop_true_balanced": 0.951874614952764,
+    "test_acc": 0.8492,
+    "test_wga": 0.28865979381443296,
+    "test_mismatched_acc": 0.8328888888888889,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 8,
+    "stop_acc": 0.9946,
+    "stop_bal_acc": 0.5343103547074667,
+    "stop_true_balanced": 0.9517726365721807,
+    "test_acc": 0.848,
+    "test_wga": 0.27835051546391754,
+    "test_mismatched_acc": 0.8315555555555556,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 16,
+    "stop_acc": 0.9944,
+    "stop_bal_acc": 0.5698240788493496,
+    "stop_true_balanced": 0.946617997396923,
+    "test_acc": 0.823,
+    "test_wga": 0.20618556701030927,
+    "test_mismatched_acc": 0.8038888888888889,
+    "test_matched_acc": 0.995
+   },
+   {
+    "k": 32,
+    "stop_acc": 0.9896,
+    "stop_bal_acc": 0.5674173399805169,
+    "stop_true_balanced": 0.9290125338789001,
+    "test_acc": 0.7922,
+    "test_wga": 0.041237113402061855,
+    "test_mismatched_acc": 0.7701111111111111,
+    "test_matched_acc": 0.991
+   },
+   {
+    "k": 64,
+    "stop_acc": 0.9426,
+    "stop_bal_acc": 0.6506933700074494,
+    "stop_true_balanced": 0.8090470593430069,
+    "test_acc": 0.7008,
+    "test_wga": 0.0,
+    "test_mismatched_acc": 0.6708888888888889,
+    "test_matched_acc": 0.97
+   }
+  ],
+  "random": [
+   {
+    "k": 0,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8752,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8613333333333333,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 1,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8748,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8608888888888889,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 2,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8751,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8612222222222222,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 4,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8737,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8596666666666667,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 8,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8715,
+    "test_wga": 0.34951456310679613,
+    "test_mismatched_acc": 0.8572222222222222,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 16,
+    "stop_acc": 0.9968,
+    "stop_bal_acc": 0.5354134433556816,
+    "stop_true_balanced": 0.9528943987585972,
+    "test_acc": 0.8615,
+    "test_wga": 0.24742268041237114,
+    "test_mismatched_acc": 0.8461111111111111,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 32,
+    "stop_acc": 0.9934,
+    "stop_bal_acc": 0.6049366798464271,
+    "stop_true_balanced": 0.9461081054940064,
+    "test_acc": 0.8323,
+    "test_wga": 0.041237113402061855,
+    "test_mismatched_acc": 0.8141111111111111,
+    "test_matched_acc": 0.996
+   },
+   {
+    "k": 64,
+    "stop_acc": 0.9902,
+    "stop_bal_acc": 0.6389461921952897,
+    "stop_true_balanced": 0.9242658082259756,
+    "test_acc": 0.8132,
+    "test_wga": 0.13402061855670103,
+    "test_mismatched_acc": 0.7934444444444444,
+    "test_matched_acc": 0.991
+   }
+  ],
+  "labeled": [
+   {
+    "k": 0,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8752,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8613333333333333,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 1,
+    "stop_acc": 0.9972,
+    "stop_bal_acc": 0.5,
+    "stop_true_balanced": 0.9581510163144382,
+    "test_acc": 0.8749,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.861,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 2,
+    "stop_acc": 0.9968,
+    "stop_bal_acc": 0.4997994384275973,
+    "stop_true_balanced": 0.9579470595532715,
+    "test_acc": 0.8758,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.862,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 4,
+    "stop_acc": 0.9956,
+    "stop_bal_acc": 0.4991977537103891,
+    "stop_true_balanced": 0.9522825284750973,
+    "test_acc": 0.8705,
+    "test_wga": 0.21359223300970873,
+    "test_mismatched_acc": 0.8561111111111112,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 8,
+    "stop_acc": 0.9952,
+    "stop_bal_acc": 0.4989971921379864,
+    "stop_true_balanced": 0.9520785717139306,
+    "test_acc": 0.8711,
+    "test_wga": 0.21359223300970873,
+    "test_mismatched_acc": 0.8567777777777777,
+    "test_matched_acc": 1.0
+   },
+   {
+    "k": 16,
+    "stop_acc": 0.9758,
+    "stop_bal_acc": 0.48926995587645405,
+    "stop_true_balanced": 0.942186668797349,
+    "test_acc": 0.8687,
+    "test_wga": 0.038834951456310676,
+    "test_mismatched_acc": 0.8562222222222222,
+    "test_matched_acc": 0.981
+   },
+   {
+    "k": 32,
+    "stop_acc": 0.9796,
+    "stop_bal_acc": 0.5267892957423643,
+    "stop_true_balanced": 0.9441242580284319,
+    "test_acc": 0.8559,
+    "test_wga": 0.04854368932038835,
+    "test_mismatched_acc": 0.8415555555555555,
+    "test_matched_acc": 0.985
+   },
+   {
+    "k": 64,
+    "stop_acc": 0.881,
+    "stop_bal_acc": 0.5129648730731763,
+    "stop_true_balanced": 0.8180590044807408,
+    "test_acc": 0.7119,
+    "test_wga": 0.02912621359223301,
+    "test_mismatched_acc": 0.6933333333333334,
+    "test_matched_acc": 0.879
+   }
+  ]
+ },
+ "chosen": {
+  "attribution": {
+   "acc_drop": {
+    "k": 16,
+    "test_acc": 0.8614,
+    "test_wga": 0.3883495145631068,
+    "test_mismatched_acc": 0.8461111111111111,
+    "test_matched_acc": 0.999
+   },
+   "bal_acc": {
+    "k": 32,
+    "test_acc": 0.8175,
+    "test_wga": 0.17475728155339806,
+    "test_mismatched_acc": 0.798,
+    "test_matched_acc": 0.993
+   }
+  },
+  "decision": {
+   "acc_drop": {
+    "k": 8,
+    "test_acc": 0.8105,
+    "test_wga": 0.02912621359223301,
+    "test_mismatched_acc": 0.7903333333333333,
+    "test_matched_acc": 0.992
+   },
+   "bal_acc": {
+    "k": 2,
+    "test_acc": 0.8462,
+    "test_wga": 0.30927835051546393,
+    "test_mismatched_acc": 0.8295555555555556,
+    "test_matched_acc": 0.996
+   }
+  },
+  "against_label": {
+   "acc_drop": {
+    "k": 32,
+    "test_acc": 0.7922,
+    "test_wga": 0.041237113402061855,
+    "test_mismatched_acc": 0.7701111111111111,
+    "test_matched_acc": 0.991
+   },
+   "bal_acc": {
+    "k": 64,
+    "test_acc": 0.7008,
+    "test_wga": 0.0,
+    "test_mismatched_acc": 0.6708888888888889,
+    "test_matched_acc": 0.97
+   }
+  },
+  "random": {
+   "acc_drop": {
+    "k": 64,
+    "test_acc": 0.8132,
+    "test_wga": 0.13402061855670103,
+    "test_mismatched_acc": 0.7934444444444444,
+    "test_matched_acc": 0.991
+   },
+   "bal_acc": {
+    "k": 64,
+    "test_acc": 0.8132,
+    "test_wga": 0.13402061855670103,
+    "test_mismatched_acc": 0.7934444444444444,
+    "test_matched_acc": 0.991
+   }
+  },
+  "labeled": {
+   "true_stop_balanced": {
+    "k": 0,
+    "test_acc": 0.8752,
+    "test_wga": 0.3592233009708738,
+    "test_mismatched_acc": 0.8613333333333333,
+    "test_matched_acc": 1.0
+   }
+  }
+ },
+ "sae_health": {
+  "fve": 0.9908093238770076,
+  "alive_latents": 482,
+  "dead_latents": 30,
+  "dead_fraction": 0.05859375
+ },
+ "environment": {
+  "device": "mps",
+  "device_name": "Apple MPS (arm64)",
+  "torch": "2.15.0",
+  "cuda": "",
+  "python": "3.12.13",
+  "platform": "macOS-26.5.1-arm64-arm-64bit"
+ }
+}

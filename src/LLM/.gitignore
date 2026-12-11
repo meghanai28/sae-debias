@@ -1,0 +1,2 @@
+# Activation cache: several GB, rebuilt by `python -m LLM.run extract`
+runs/cache/

@@ -1,0 +1,106 @@
+[extract] pool: 16936 bios {'train_pool': {'male professor': 7000, 'female professor': 600, 'male nurse': 600, 'female nurse': 7000}, 'test': {'male professor': 434, 'female professor': 434, 'male nurse': 434, 'female nurse': 434}}
+[extract] loading google/gemma-2-2b (bfloat16) on mps ...
+Loading weights:   0%|          | 0/288 [00:00<?, ?it/s]Loading weights:   0%|          | 1/288 [00:04<21:14,  4.44s/it]Loading weights: 100%|██████████| 288/288 [00:04<00:00, 64.76it/s]
+[extract] layer 12: Gemma Scope width 16k, average L0 82
+[extract] layer 22: Gemma Scope width 16k, average L0 72
+[extract] chunk 1/34 done, 1,112 tok/s, about 21.1 min left
+[extract] chunk 2/34 done, 1,135 tok/s, about 19.5 min left
+[extract] chunk 3/34 done, 1,149 tok/s, about 18.2 min left
+[extract] chunk 4/34 done, 1,144 tok/s, about 17.3 min left
+[extract] chunk 5/34 done, 1,149 tok/s, about 16.2 min left
+[extract] chunk 6/34 done, 1,153 tok/s, about 15.3 min left
+[extract] chunk 7/34 done, 1,155 tok/s, about 14.4 min left
+[extract] chunk 8/34 done, 1,157 tok/s, about 13.6 min left
+[extract] chunk 9/34 done, 1,159 tok/s, about 12.8 min left
+[extract] chunk 10/34 done, 1,162 tok/s, about 12.0 min left
+[extract] chunk 11/34 done, 1,163 tok/s, about 11.2 min left
+[extract] chunk 12/34 done, 1,165 tok/s, about 10.5 min left
+[extract] chunk 13/34 done, 1,165 tok/s, about 9.8 min left
+[extract] chunk 14/34 done, 1,168 tok/s, about 9.0 min left
+[extract] chunk 15/34 done, 1,170 tok/s, about 8.3 min left
+[extract] chunk 16/34 done, 1,171 tok/s, about 7.6 min left
+[extract] chunk 17/34 done, 1,172 tok/s, about 7.0 min left
+[extract] chunk 18/34 done, 1,174 tok/s, about 6.3 min left
+[extract] chunk 19/34 done, 1,175 tok/s, about 5.7 min left
+[extract] chunk 20/34 done, 1,175 tok/s, about 5.1 min left
+[extract] chunk 21/34 done, 1,177 tok/s, about 4.5 min left
+[extract] chunk 22/34 done, 1,178 tok/s, about 4.0 min left
+[extract] chunk 23/34 done, 1,178 tok/s, about 3.5 min left
+[extract] chunk 24/34 done, 1,179 tok/s, about 3.0 min left
+[extract] chunk 25/34 done, 1,180 tok/s, about 2.6 min left
+[extract] chunk 26/34 done, 1,181 tok/s, about 2.2 min left
+[extract] chunk 27/34 done, 1,181 tok/s, about 1.8 min left
+[extract] chunk 28/34 done, 1,181 tok/s, about 1.4 min left
+[extract] chunk 29/34 done, 1,182 tok/s, about 1.1 min left
+[extract] chunk 30/34 done, 1,183 tok/s, about 0.8 min left
+[extract] chunk 31/34 done, 1,183 tok/s, about 0.5 min left
+[extract] chunk 32/34 done, 1,183 tok/s, about 0.2 min left
+[extract] chunk 33/34 done, 1,183 tok/s, about 0.0 min left
+[extract] chunk 34/34 done, 1,183 tok/s, about 0.0 min left
+[extract] cache written to /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/cache/full
+[extract] done in 21.4 min; health: {
+  "layer_12": {
+    "fve": 0.8189479767418213,
+    "mean_l0": 74.9479921668634,
+    "n_tokens": 1478335
+  },
+  "layer_22": {
+    "fve": 0.7352747710368732,
+    "mean_l0": 76.8345192395499,
+    "n_tokens": 1478335
+  }
+}
+[experiment] seed 0 ...
+  ERM: test acc 0.916, WGA 0.804, gap 0.156; 14 score-half mistakes
+/Users/meghanaindukuri/Desktop/sae-debias/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[experiment] seed 0 done in 43s
+[experiment] seed 1 ...
+  ERM: test acc 0.912, WGA 0.813, gap 0.162; 24 score-half mistakes
+[experiment] seed 1 done in 43s
+[experiment] seed 2 ...
+  ERM: test acc 0.919, WGA 0.800, gap 0.146; 25 score-half mistakes
+[experiment] seed 2 done in 42s
+[experiment] seed 3 ...
+  ERM: test acc 0.906, WGA 0.802, gap 0.175; 9 score-half mistakes
+[experiment] seed 3 done in 42s
+[experiment] seed 4 ...
+  ERM: test acc 0.921, WGA 0.820, gap 0.146; 13 score-half mistakes
+[experiment] seed 4 done in 42s
+[experiment] seed 5 ...
+  ERM: test acc 0.908, WGA 0.779, gap 0.173; 11 score-half mistakes
+[experiment] seed 5 done in 42s
+[experiment] seed 6 ...
+  ERM: test acc 0.904, WGA 0.776, gap 0.176; 12 score-half mistakes
+[experiment] seed 6 done in 42s
+[experiment] seed 7 ...
+  ERM: test acc 0.916, WGA 0.818, gap 0.151; 10 score-half mistakes
+[experiment] seed 7 done in 42s
+[experiment] summary: /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/results/full_L22_corr0.98_mean/summary.md
+[experiment] seed 0 ...
+  ERM: test acc 0.926, WGA 0.829, gap 0.132; 16 score-half mistakes
+/Users/meghanaindukuri/Desktop/sae-debias/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[experiment] seed 0 done in 43s
+[experiment] seed 1 ...
+  ERM: test acc 0.920, WGA 0.818, gap 0.146; 17 score-half mistakes
+[experiment] seed 1 done in 43s
+[experiment] seed 2 ...
+  ERM: test acc 0.923, WGA 0.816, gap 0.137; 25 score-half mistakes
+[experiment] seed 2 done in 43s
+[experiment] seed 3 ...
+  ERM: test acc 0.918, WGA 0.811, gap 0.154; 15 score-half mistakes
+[experiment] seed 3 done in 42s
+[experiment] seed 4 ...
+  ERM: test acc 0.924, WGA 0.816, gap 0.131; 19 score-half mistakes
+[experiment] seed 4 done in 43s
+[experiment] seed 5 ...
+  ERM: test acc 0.918, WGA 0.795, gap 0.146; 14 score-half mistakes
+[experiment] seed 5 done in 42s
+[experiment] seed 6 ...
+  ERM: test acc 0.915, WGA 0.786, gap 0.160; 16 score-half mistakes
+[experiment] seed 6 done in 42s
+[experiment] seed 7 ...
+  ERM: test acc 0.921, WGA 0.816, gap 0.144; 10 score-half mistakes
+[experiment] seed 7 done in 42s
+[experiment] summary: /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/results/full_L12_corr0.98_mean/summary.md

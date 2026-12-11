@@ -1,0 +1,9 @@
+[phase1-latents] seed 0: ERM WGA 0.010; color latents rank attribution [8, 505], decision [42, 16], against_label [94, 92], random [177, 240], labeled [1, 2] (389s)
+[phase1-latents] seed 1: ERM WGA 0.388; color latents rank attribution [1, 325], decision [14, 187], against_label [86, 76], random [132, 161], labeled [1, 2] (351s)
+[phase1-latents] seed 2: ERM WGA 0.359; color latents rank attribution [448, 37], decision [210, 49], against_label [165, 146], random [110, 292], labeled [1, 2] (341s)
+[phase1-latents] seed 3: ERM WGA 0.225; color latents rank attribution [492, 33], decision [37, 14], against_label [2, 109], random [354, 133], labeled [1, 2] (224s)
+[phase1-latents] seed 4: ERM WGA 0.450; color latents rank attribution [2, 5], decision [7, 66], against_label [58, 144], random [195, 275], labeled [1, 2] (139s)
+[phase1-latents] seed 5: ERM WGA 0.139; color latents rank attribution [480, 2], decision [26, 16], against_label [98, 122], random [302, 88], labeled [1, 2] (128s)
+[phase1-latents] seed 6: ERM WGA 0.327; color latents rank attribution [19, 469], decision [40, 99], against_label [157, 33], random [72, 218], labeled [1, 2] (123s)
+[phase1-latents] seed 7: ERM WGA 0.404; color latents rank attribution [44, 6], decision [44, 47], against_label [124, 95], random [49, 29], labeled [1, 2] (125s)
+[phase1-latents] summary: /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/results/phase1_colored_mnist/latents.md
