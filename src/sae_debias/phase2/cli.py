@@ -29,7 +29,7 @@ from pathlib import Path
 
 import torch
 import typer
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 
 from sae_debias.core.device import environment_info, pick_device
 from sae_debias.core.eval import evaluate_model
@@ -97,6 +97,64 @@ def mistake_mix(model, loader, info: dict, device) -> dict:
     _, mistakes, _ = hidden_activations(model, loader, device=device)
     names = ["clean"] + list(info["cue_names"])
     return {names[s]: int(((info["slices"] == s) & mistakes).sum()) for s in range(len(names))}
+
+
+MISTAKE_FILTERS = ("all", "cue", "confident")
+
+
+def filter_score_loader(model, score_loader, mode: str, device, confident_frac: float = 0.5):
+    """Keep every correctly classified score-half image, but only SOME of the mistakes.
+
+    The scorers find mistakes themselves (pred != y), so giving them this smaller loader changes
+    which mistakes guide the ranking and nothing else. The stop half and test set are untouched.
+      all        no filtering (the original method)
+      cue        drop mistakes on clean images (uses whether an image has a cue: a diagnostic)
+      confident  keep only the most confident `confident_frac` of mistakes (label-free)
+    """
+    if mode == "all":
+        return score_loader, {"mode": "all"}
+    model.eval()
+    mistakes, conf = [], []
+    with torch.no_grad():
+        for x, y, _ in score_loader:
+            probs = torch.softmax(model(x.to(device)), dim=-1).cpu()
+            mistakes.append(probs.argmax(-1) != y)
+            conf.append(probs.max(-1).values)
+    mistakes, conf = torch.cat(mistakes), torch.cat(conf)
+
+    if mode == "cue":
+        has_cue = mc.cue_info(score_loader.dataset)["slices"] != 0
+        keep_mistake = mistakes & has_cue
+        threshold = None
+    elif mode == "confident":
+        threshold = float(torch.quantile(conf[mistakes], 1 - confident_frac)) if mistakes.any() else 1.0
+        keep_mistake = mistakes & (conf >= threshold)
+    else:
+        raise ValueError(f"unknown mistake filter {mode!r}; choose from {MISTAKE_FILTERS}")
+
+    keep = (~mistakes) | keep_mistake
+    if not keep_mistake.any():
+        raise RuntimeError(f"mistake filter {mode!r} kept no mistakes; nothing for the scorers to use")
+    subset = Subset(score_loader.dataset, torch.nonzero(keep).flatten().tolist())
+    loader = DataLoader(subset, batch_size=score_loader.batch_size, shuffle=False)
+    stats = {"mode": mode, "confident_frac": confident_frac if mode == "confident" else None,
+             "confidence_threshold": threshold,
+             "n_score_images": int(len(score_loader.dataset)), "n_kept_images": int(keep.sum()),
+             "n_mistakes_before": int(mistakes.sum()), "n_mistakes_kept": int(keep_mistake.sum()),
+             "mean_conf_all_mistakes": round(float(conf[mistakes].mean()), 4) if mistakes.any() else None,
+             "mean_conf_kept_mistakes": round(float(conf[keep_mistake].mean()), 4)}
+    return loader, stats
+
+
+def track1_folder(out_dir, num_cues, train_corr, severity, noise_std, clean_train, mistake_filter="all",
+                  confident_frac=0.5) -> Path:
+    """track1/ for the original runs; track1_filter-<mode>/ for filtered runs (never overwrites)."""
+    name = "track1"
+    if mistake_filter == "cue":
+        name = "track1_filter-cue"
+    elif mistake_filter == "confident":
+        name = f"track1_filter-confident{confident_frac}"
+    return run_dir(out_dir, num_cues, train_corr, severity, noise_std, clean_train) / name
 
 
 def _gaps_str(gaps: dict) -> str:
@@ -201,7 +259,8 @@ def train_erm_cmd(
 
 def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step_size, max_budget, patience,
                    num_cues, train_corr, severity, noise_std, epochs, lr, sae_latent_dim, sae_k, sae_epochs,
-                   sae_recipe, sae_rule, data_dir, out_dir, device, clean_train=True) -> Path:
+                   sae_recipe, sae_rule, data_dir, out_dir, device, clean_train=True,
+                   mistake_filter="all", confident_frac=0.5) -> Path:
     model, erm_report, (train_set, cal_set, test_set) = load_or_train_erm(
         seed=seed, num_cues=num_cues, train_corr=train_corr, severity=severity, noise_std=noise_std,
         epochs=epochs, lr=lr, data_dir=data_dir, out_dir=out_dir, device=device, clean_train=clean_train)
@@ -217,6 +276,12 @@ def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step
                                    seed=seed, device=device, recipe=sae_recipe)
 
     score_loader, stop_loader = split_cal_dataset(cal_set, seed=seed)
+    full_score_loader = score_loader
+    score_loader, filter_stats = filter_score_loader(model, full_score_loader, mistake_filter, device,
+                                                     confident_frac=confident_frac)
+    if mistake_filter != "all":
+        typer.echo(f"[stop] seed {seed}: mistake filter '{mistake_filter}' kept "
+                   f"{filter_stats['n_mistakes_kept']}/{filter_stats['n_mistakes_before']} score-half mistakes")
     jobs = [(name, name, layers) for name in method_list]
     if layer_controls and len(layers) > 1:           # same per-layer control rows as phase1.cli
         for base in ("oneshot_gradient", "random"):
@@ -275,7 +340,8 @@ def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step
                 **cue_readout(test_info, m["per_example_correct"]), **m,
             })
 
-    folder = run_dir(out_dir, num_cues, train_corr, severity, noise_std, clean_train) / "track1"
+    folder = track1_folder(out_dir, num_cues, train_corr, severity, noise_std, clean_train,
+                           mistake_filter, confident_frac)
     folder.mkdir(parents=True, exist_ok=True)
     record = {
         "phase": 2, "seed": seed, "device": device, "env": environment_info(device),
@@ -290,7 +356,10 @@ def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step
                  "fingerprint": mc.data_fingerprint(train_set, cal_set, test_set)},
         "split_sizes": {"train": len(train_set), "cal": len(cal_set), "score": len(score_loader.dataset),
                         "stop": len(stop_loader.dataset), "test": len(test_set)},
-        "score_half_mistake_mix": mistake_mix(model, score_loader, mc.cue_info(score_loader.dataset), device),
+        "score_half_mistake_mix": mistake_mix(model, full_score_loader, mc.cue_info(full_score_loader.dataset),
+                                              device),
+        "mistake_filter": filter_stats,
+        "filtered_mistake_mix": mistake_mix(model, score_loader, mc.cue_info(score_loader.dataset), device),
         "settings": {"rules": rule_list, "methods": [j[0] for j in jobs], "prune_layers": list(layers),
                      "layer_controls": layer_controls, "step_size": step_size, "sae_rule": sae_rule,
                      "max_budget": max_budget, "patience": patience, "tol": DEFAULT_TOL},
@@ -305,6 +374,8 @@ def _stop_one_seed(*, seed, rule_list, method_list, layers, layer_controls, step
     typer.echo(f"\nSeed {seed} unedited: acc={baseline['overall_acc']:.3f} wga={baseline['wga']:.3f} "
                f"clean={b['clean_acc']:.3f} | cue gaps (pts): {_gaps_str(b['cue_gaps'])}")
     typer.echo(f"Score-half mistakes by slice (analysis only): {record['score_half_mistake_mix']}")
+    if mistake_filter != "all":
+        typer.echo(f"Mistakes the scorers saw after filter '{mistake_filter}': {record['filtered_mistake_mix']}")
     typer.echo(f"\nTest sweep (reference) at fixed k:\n{'method':<26}{'k':>4}{'wga':>7}{'clean':>7}   cue gaps (pts)")
     for s in summaries:
         for row in s["test_sweep"]:
@@ -345,6 +416,9 @@ def stop(
     device: str = "auto",
     clean_train: bool = typer.Option(True, help="--no-clean-train: every training image gets a cue (test keeps clean)"),
     skip_existing: bool = True,
+    mistake_filter: str = typer.Option("all", help="which calibration mistakes guide the scoring: "
+                                       "all (original) | cue (drop clean-image mistakes) | confident (label-free)"),
+    confident_frac: float = typer.Option(0.5, help="with --mistake-filter confident: share of mistakes kept"),
 ) -> None:
     """Track 1 on Multi-Shortcut MNIST: every method x every stopping rule, cross-layer units,
     plus a per-cue test sweep. Same defaults and procedure as phase1.cli stop."""
@@ -354,10 +428,14 @@ def stop(
         layers = parse_layers(prune_layers)
     except ValueError as e:
         raise typer.BadParameter(str(e))
+    if mistake_filter not in MISTAKE_FILTERS:
+        raise typer.BadParameter(f"--mistake-filter must be one of {list(MISTAKE_FILTERS)}")
+    if not 0 < confident_frac <= 1:
+        raise typer.BadParameter("--confident-frac must be in (0, 1]")
     device = pick_device(device)
     for seed in _parse_seeds(seeds):
-        target = (run_dir(out_dir, num_cues, train_corr, color_severity, noise_std, clean_train)
-                  / "track1" / f"stop_seed{seed}.json")
+        target = (track1_folder(out_dir, num_cues, train_corr, color_severity, noise_std, clean_train,
+                                mistake_filter, confident_frac) / f"stop_seed{seed}.json")
         if skip_existing and target.exists():
             typer.echo(f"[stop] seed {seed}: {target} exists, skipping (--no-skip-existing to rerun)")
             continue
@@ -366,7 +444,8 @@ def stop(
                        patience=patience, num_cues=num_cues, train_corr=train_corr, severity=color_severity,
                        noise_std=noise_std, epochs=epochs, lr=lr, sae_latent_dim=sae_latent_dim, sae_k=sae_k,
                        sae_epochs=sae_epochs, sae_recipe=sae_recipe, sae_rule=sae_rule, data_dir=data_dir,
-                       out_dir=out_dir, device=device, clean_train=clean_train)
+                       out_dir=out_dir, device=device, clean_train=clean_train,
+                       mistake_filter=mistake_filter, confident_frac=confident_frac)
 
 
 @app.command("summarize")

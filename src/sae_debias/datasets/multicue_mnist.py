@@ -198,20 +198,27 @@ def load_multicue_mnist(
     severity: int = 4,
     num_cues: int = 5,
     include_clean: bool = True,
+    clean_in_train: bool = True,
 ):
     """Returns (train, cal, test), same structure as colored_mnist.load_colored_mnist.
-    The built images are cached on disk (building them takes ~10-20 s)."""
+    The built images are cached on disk (building them takes ~10-20 s).
+
+    clean_in_train=False: the 60k training images (train AND cal) get a cue on every image,
+    like Phase 1, while test keeps its clean slice so damage to plain digit reading is still
+    measured. Clean training images teach digit shape with no shortcut present, which makes
+    every cue a weaker shortcut."""
     cache = Path(root) / "multicue_cache" / (
         f"v{CACHE_VERSION}_seed{seed}_k{num_cues}_corr{train_corr}_test{test_corr}"
-        f"_sev{severity}_noise{noise_std}_clean{int(include_clean)}.pt")
+        f"_sev{severity}_noise{noise_std}_clean{int(include_clean)}_cleantrain{int(clean_in_train)}.pt")
     if cache.exists():
         full_train, test = torch.load(cache, weights_only=False)
     else:
         train_raw = datasets.MNIST(root=root, train=True, download=True)
         test_raw = datasets.MNIST(root=root, train=False, download=True)
-        kw = dict(severity=severity, noise_std=noise_std, num_cues=num_cues, include_clean=include_clean)
-        full_train = MultiCueMNIST(train_raw, correlation=train_corr, seed=seed, **kw)
-        test = MultiCueMNIST(test_raw, correlation=test_corr, seed=seed + 1000, **kw)
+        kw = dict(severity=severity, noise_std=noise_std, num_cues=num_cues)
+        full_train = MultiCueMNIST(train_raw, correlation=train_corr, seed=seed,
+                                   include_clean=include_clean and clean_in_train, **kw)
+        test = MultiCueMNIST(test_raw, correlation=test_corr, seed=seed + 1000, include_clean=include_clean, **kw)
         cache.parent.mkdir(parents=True, exist_ok=True)
         torch.save((full_train, test), cache)
 
