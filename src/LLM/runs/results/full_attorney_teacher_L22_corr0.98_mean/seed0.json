@@ -1,0 +1,2314 @@
+{
+ "seed": 0,
+ "config": {
+  "task": "attorney_teacher",
+  "class_names": [
+   "attorney",
+   "teacher"
+  ],
+  "group_names": [
+   "male attorney",
+   "female attorney",
+   "male teacher",
+   "female teacher"
+  ],
+  "layer": 22,
+  "n_train": 4000,
+  "n_cal": 2000,
+  "train_corr": 0.98,
+  "group_codes": "mean",
+  "methods": {
+   "knn": 10,
+   "mad_k": 8.0,
+   "gmm_pca": 20,
+   "erm_c": 1.0,
+   "group_codes": "mean",
+   "oracle_ks": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64
+   ],
+   "c_grid": [
+    1.0,
+    0.7,
+    0.3,
+    0.1,
+    0.07,
+    0.03,
+    0.01
+   ]
+  },
+  "sae": {
+   "repo": "google/gemma-scope-2b-pt-res",
+   "layer": 22,
+   "width": "16k",
+   "average_l0": 72,
+   "available_l0": [
+    21,
+    38,
+    72,
+    147,
+    349
+   ],
+   "d_in": 2304,
+   "d_sae": 16384
+  },
+  "health": {
+   "fve": 0.780411251191936,
+   "mean_l0": 70.30795020687941,
+   "n_tokens": 1407825
+  },
+  "pool_fingerprint": "f27bc0633258",
+  "environment": {
+   "device": "mps",
+   "device_name": "Apple MPS (arm64)",
+   "torch": "2.15.0",
+   "cuda": "",
+   "python": "3.12.13",
+   "platform": "macOS-26.5.1-arm64-arm-64bit"
+  }
+ },
+ "rows": [
+  {
+   "method": "erm",
+   "family": "erm",
+   "supervision": "label_free",
+   "acc": 0.89125,
+   "wga": 0.727,
+   "group_acc": {
+    "male attorney": 0.994,
+    "female attorney": 0.849,
+    "male teacher": 0.727,
+    "female teacher": 0.995
+   },
+   "aligned_acc": 0.9945,
+   "conflicting_acc": 0.788,
+   "gap": 0.20650000000000002,
+   "extra": {}
+  },
+  {
+   "method": "dfr[sae_knn]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.87175,
+   "wga": 0.674,
+   "group_acc": {
+    "male attorney": 0.991,
+    "female attorney": 0.826,
+    "male teacher": 0.674,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.9935,
+   "conflicting_acc": 0.75,
+   "gap": 0.24350000000000005,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.983,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.982,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.981,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.986,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.986,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.983,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.966,
+       "sel_acc": 0.9775
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 44,
+      "auroc": 0.6641569064881949
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 36,
+      "auroc": 0.6808384249830278
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8425,
+   "wga": 0.583,
+   "group_acc": {
+    "male attorney": 0.994,
+    "female attorney": 0.797,
+    "male teacher": 0.583,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.995,
+   "conflicting_acc": 0.69,
+   "gap": 0.30500000000000005,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9152412778596395,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9185102133363257,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9138282748810664,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9136868250263034,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9115216686183837,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9145007734319568,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9060815309734375,
+       "sel_acc": 0.983
+      }
+     ],
+     "fit_conflicting_mass": 1.6268449598093424
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 44,
+      "auroc": 0.6641569064881949
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 36,
+      "auroc": 0.6808384249830278
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.92025,
+   "wga": 0.841,
+   "group_acc": {
+    "male attorney": 0.973,
+    "female attorney": 0.841,
+    "male teacher": 0.874,
+    "female teacher": 0.993
+   },
+   "aligned_acc": 0.983,
+   "conflicting_acc": 0.8575,
+   "gap": 0.12549999999999994,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6111111111111112,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.6666666666666666,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.978
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.84575,
+   "wga": 0.601,
+   "group_acc": {
+    "male attorney": 0.991,
+    "female attorney": 0.794,
+    "male teacher": 0.601,
+    "female teacher": 0.997
+   },
+   "aligned_acc": 0.994,
+   "conflicting_acc": 0.6975,
+   "gap": 0.2965,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.6842105263157895,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.6842105263157895,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.631578947368421,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.6842105263157895,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6842105263157895,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.6842105263157895,
+       "sel_acc": 0.9785
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.5789473684210527,
+       "sel_acc": 0.9665
+      }
+     ],
+     "fit_conflicting_mass": 26.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.11538461538461539,
+      "recall": 0.06818181818181818,
+      "n_flagged": 26,
+      "n_true": 44,
+      "auroc": 0.8267568321249303
+     },
+     "stop": {
+      "precision": 0.125,
+      "recall": 0.08333333333333333,
+      "n_flagged": 24,
+      "n_true": 36,
+      "auroc": 0.8596684770310026
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.9235,
+   "wga": 0.852,
+   "group_acc": {
+    "male attorney": 0.963,
+    "female attorney": 0.852,
+    "male teacher": 0.891,
+    "female teacher": 0.988
+   },
+   "aligned_acc": 0.9755,
+   "conflicting_acc": 0.8715,
+   "gap": 0.10399999999999998,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.7544596323957253,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.7131985409057265,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.7131985409057265,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.709494539543961,
+       "sel_acc": 0.9815
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7094403239777523,
+       "sel_acc": 0.98
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7716499480643482,
+       "sel_acc": 0.981
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.7901637125545767,
+       "sel_acc": 0.9705
+      }
+     ],
+     "fit_conflicting_mass": 32.588236216401626
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.11538461538461539,
+      "recall": 0.06818181818181818,
+      "n_flagged": 26,
+      "n_true": 44,
+      "auroc": 0.8267568321249303
+     },
+     "stop": {
+      "precision": 0.125,
+      "recall": 0.08333333333333333,
+      "n_flagged": 24,
+      "n_true": 36,
+      "auroc": 0.8596684770310026
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_dw|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.897,
+   "wga": 0.823,
+   "group_acc": {
+    "male attorney": 0.947,
+    "female attorney": 0.823,
+    "male teacher": 0.833,
+    "female teacher": 0.985
+   },
+   "aligned_acc": 0.966,
+   "conflicting_acc": 0.828,
+   "gap": 0.138,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.3333333333333333,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.5555555555555556,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.9785
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.6666666666666666,
+       "sel_acc": 0.9655
+      }
+     ],
+     "fit_conflicting_mass": 26.0
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.87,
+   "wga": 0.666,
+   "group_acc": {
+    "male attorney": 0.991,
+    "female attorney": 0.827,
+    "male teacher": 0.666,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.9935,
+   "conflicting_acc": 0.7465,
+   "gap": 0.247,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.981,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.982,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.983,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.986,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.986,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.983,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.966,
+       "sel_acc": 0.9775
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 44,
+      "auroc": 0.6518869678378881
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 36,
+      "auroc": 0.6588594704684317
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.84125,
+   "wga": 0.585,
+   "group_acc": {
+    "male attorney": 0.993,
+    "female attorney": 0.792,
+    "male teacher": 0.585,
+    "female teacher": 0.995
+   },
+   "aligned_acc": 0.994,
+   "conflicting_acc": 0.6885,
+   "gap": 0.3055,
+   "extra": {
+    "dfr": {
+     "C": 0.7,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9363320115708813,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9394269334061431,
+       "sel_acc": 0.987
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9363320115708813,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9344165235327241,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9341406588253601,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9347792892291243,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9278402098523638,
+       "sel_acc": 0.984
+      }
+     ],
+     "fit_conflicting_mass": 1.0776527712887738
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 44,
+      "auroc": 0.6518869678378881
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 36,
+      "auroc": 0.6588594704684317
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_knn|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.91925,
+   "wga": 0.839,
+   "group_acc": {
+    "male attorney": 0.973,
+    "female attorney": 0.839,
+    "male teacher": 0.872,
+    "female teacher": 0.993
+   },
+   "aligned_acc": 0.983,
+   "conflicting_acc": 0.8555,
+   "gap": 0.12749999999999995,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6111111111111112,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.6666666666666666,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9775
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.86125,
+   "wga": 0.639,
+   "group_acc": {
+    "male attorney": 0.992,
+    "female attorney": 0.818,
+    "male teacher": 0.639,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.994,
+   "conflicting_acc": 0.7285,
+   "gap": 0.26549999999999996,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9800995024875622,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9767827529021559,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9800995024875622,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9767827529021559,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9718076285240465,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9651741293532339,
+       "sel_acc": 0.982
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9386401326699834,
+       "sel_acc": 0.9745
+      }
+     ],
+     "fit_conflicting_mass": 737.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.018995929443690638,
+      "recall": 0.3181818181818182,
+      "n_flagged": 737,
+      "n_true": 44,
+      "auroc": 0.4699642126789366
+     },
+     "stop": {
+      "precision": 0.020030816640986132,
+      "recall": 0.3611111111111111,
+      "n_flagged": 649,
+      "n_true": 36,
+      "auroc": 0.5047804933242814
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.86425,
+   "wga": 0.65,
+   "group_acc": {
+    "male attorney": 0.992,
+    "female attorney": 0.818,
+    "male teacher": 0.65,
+    "female teacher": 0.997
+   },
+   "aligned_acc": 0.9945,
+   "conflicting_acc": 0.734,
+   "gap": 0.26050000000000006,
+   "extra": {
+    "dfr": {
+     "C": 0.3,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9737128352722304,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9786702720785335,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9803259599029681,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9753647512911657,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9770188659503758,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9654800368987467,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.939019358589143,
+       "sel_acc": 0.9745
+      }
+     ],
+     "fit_conflicting_mass": 748.9787228141671
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.018995929443690638,
+      "recall": 0.3181818181818182,
+      "n_flagged": 737,
+      "n_true": 44,
+      "auroc": 0.4699642126789366
+     },
+     "stop": {
+      "precision": 0.020030816640986132,
+      "recall": 0.3611111111111111,
+      "n_flagged": 649,
+      "n_true": 36,
+      "auroc": 0.5047804933242814
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.92475,
+   "wga": 0.847,
+   "group_acc": {
+    "male attorney": 0.969,
+    "female attorney": 0.847,
+    "male teacher": 0.889,
+    "female teacher": 0.994
+   },
+   "aligned_acc": 0.9815,
+   "conflicting_acc": 0.868,
+   "gap": 0.11350000000000005,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.6111111111111112,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7222222222222222,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7777777777777778,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9745
+      }
+     ],
+     "fit_conflicting_mass": 737.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.887,
+   "wga": 0.73,
+   "group_acc": {
+    "male attorney": 0.991,
+    "female attorney": 0.831,
+    "male teacher": 0.73,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.9935,
+   "conflicting_acc": 0.7805,
+   "gap": 0.21300000000000008,
+   "extra": {
+    "dfr": {
+     "C": 0.07,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9539641943734015,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9514066496163683,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9539641943734015,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.959079283887468,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9667519181585678,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9641943734015346,
+       "sel_acc": 0.9815
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9605263157894737,
+       "sel_acc": 0.976
+      }
+     ],
+     "fit_conflicting_mass": 759.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.052700922266139656,
+      "recall": 0.9090909090909091,
+      "n_flagged": 759,
+      "n_true": 44,
+      "auroc": 0.8386549544525004
+     },
+     "stop": {
+      "precision": 0.04667609618104668,
+      "recall": 0.9166666666666666,
+      "n_flagged": 707,
+      "n_true": 36,
+      "auroc": 0.8666553518895678
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.90375,
+   "wga": 0.795,
+   "group_acc": {
+    "male attorney": 0.988,
+    "female attorney": 0.837,
+    "male teacher": 0.795,
+    "female teacher": 0.995
+   },
+   "aligned_acc": 0.9915,
+   "conflicting_acc": 0.816,
+   "gap": 0.1755000000000001,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9521035875140831,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9546244513291313,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9546244513291313,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9647077070089952,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9647077070089952,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9672767958290083,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9614798631772726,
+       "sel_acc": 0.977
+      }
+     ],
+     "fit_conflicting_mass": 765.8074423869903
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.052700922266139656,
+      "recall": 0.9090909090909091,
+      "n_flagged": 759,
+      "n_true": 44,
+      "auroc": 0.8386549544525004
+     },
+     "stop": {
+      "precision": 0.04667609618104668,
+      "recall": 0.9166666666666666,
+      "n_flagged": 707,
+      "n_true": 36,
+      "auroc": 0.8666553518895678
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_gmm_dw|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.92625,
+   "wga": 0.847,
+   "group_acc": {
+    "male attorney": 0.971,
+    "female attorney": 0.847,
+    "male teacher": 0.894,
+    "female teacher": 0.993
+   },
+   "aligned_acc": 0.982,
+   "conflicting_acc": 0.8705,
+   "gap": 0.11149999999999993,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.6666666666666666,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7222222222222222,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7222222222222222,
+       "sel_acc": 0.9815
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8888888888888888,
+       "sel_acc": 0.977
+      }
+     ],
+     "fit_conflicting_mass": 759.0
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8785,
+   "wga": 0.7,
+   "group_acc": {
+    "male attorney": 0.991,
+    "female attorney": 0.827,
+    "male teacher": 0.7,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.9935,
+   "conflicting_acc": 0.7635,
+   "gap": 0.2300000000000001,
+   "extra": {
+    "dfr": {
+     "C": 0.07,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.9633507853403142,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9633507853403142,
+       "sel_acc": 0.984
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9633507853403142,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9659685863874345,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9732824427480916,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9618320610687023,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9236641221374046,
+       "sel_acc": 0.975
+      }
+     ],
+     "fit_conflicting_mass": 829.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.022919179734620022,
+      "recall": 0.4318181818181818,
+      "n_flagged": 829,
+      "n_true": 44,
+      "auroc": 0.5161275329986986
+     },
+     "stop": {
+      "precision": 0.019813519813519812,
+      "recall": 0.4722222222222222,
+      "n_flagged": 858,
+      "n_true": 36,
+      "auroc": 0.5356415478615072
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.87325,
+   "wga": 0.678,
+   "group_acc": {
+    "male attorney": 0.992,
+    "female attorney": 0.826,
+    "male teacher": 0.678,
+    "female teacher": 0.997
+   },
+   "aligned_acc": 0.9945,
+   "conflicting_acc": 0.752,
+   "gap": 0.24250000000000005,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.963480519028764,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.9660119119970172,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.9634358790752003,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.9687101778703037,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.9679143795869927,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9603309845867259,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9249200296696246,
+       "sel_acc": 0.975
+      }
+     ],
+     "fit_conflicting_mass": 818.3793313665794
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.022919179734620022,
+      "recall": 0.4318181818181818,
+      "n_flagged": 829,
+      "n_true": 44,
+      "auroc": 0.5161275329986986
+     },
+     "stop": {
+      "precision": 0.019813519813519812,
+      "recall": 0.4722222222222222,
+      "n_flagged": 858,
+      "n_true": 36,
+      "auroc": 0.5356415478615072
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[raw_gmm|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.92375,
+   "wga": 0.837,
+   "group_acc": {
+    "male attorney": 0.969,
+    "female attorney": 0.837,
+    "male teacher": 0.893,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.9825,
+   "conflicting_acc": 0.865,
+   "gap": 0.11750000000000005,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5555555555555556,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.7777777777777778,
+       "sel_acc": 0.988
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7222222222222222,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8888888888888888,
+       "sel_acc": 0.975
+      }
+     ],
+     "fit_conflicting_mass": 829.0
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.826,
+   "wga": 0.573,
+   "group_acc": {
+    "male attorney": 0.985,
+    "female attorney": 0.756,
+    "male teacher": 0.573,
+    "female teacher": 0.99
+   },
+   "aligned_acc": 0.9875,
+   "conflicting_acc": 0.6645,
+   "gap": 0.32300000000000006,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.375,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.4117647058823529,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.47058823529411764,
+       "sel_acc": 0.9815
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5294117647058824,
+       "sel_acc": 0.977
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.5294117647058824,
+       "sel_acc": 0.9765
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.47058823529411764,
+       "sel_acc": 0.9685
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.29411764705882354,
+       "sel_acc": 0.9375
+      }
+     ],
+     "fit_conflicting_mass": 14.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.35714285714285715,
+      "recall": 0.11363636363636363,
+      "n_flagged": 14,
+      "n_true": 44,
+      "auroc": 0.8868981223275703
+     },
+     "stop": {
+      "precision": 0.32,
+      "recall": 0.2222222222222222,
+      "n_flagged": 25,
+      "n_true": 36,
+      "auroc": 0.9079260013577732
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors|soft]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.8215,
+   "wga": 0.541,
+   "group_acc": {
+    "male attorney": 0.988,
+    "female attorney": 0.775,
+    "male teacher": 0.541,
+    "female teacher": 0.982
+   },
+   "aligned_acc": 0.985,
+   "conflicting_acc": 0.658,
+   "gap": 0.32699999999999996,
+   "extra": {
+    "dfr": {
+     "C": 0.07,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.45679282664595433,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.41294710938894014,
+       "sel_acc": 0.982
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4517296709638251,
+       "sel_acc": 0.9805
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.4633768548989524,
+       "sel_acc": 0.976
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.46599343027720486,
+       "sel_acc": 0.975
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.4231400089924324,
+       "sel_acc": 0.969
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.42827246084533016,
+       "sel_acc": 0.9465
+      }
+     ],
+     "fit_conflicting_mass": 17.195935041982143
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.35714285714285715,
+      "recall": 0.11363636363636363,
+      "n_flagged": 14,
+      "n_true": 44,
+      "auroc": 0.8868981223275703
+     },
+     "stop": {
+      "precision": 0.32,
+      "recall": 0.2222222222222222,
+      "n_flagged": 25,
+      "n_true": 36,
+      "auroc": 0.9079260013577732
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[erm_errors|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.82575,
+   "wga": 0.573,
+   "group_acc": {
+    "male attorney": 0.986,
+    "female attorney": 0.754,
+    "male teacher": 0.573,
+    "female teacher": 0.99
+   },
+   "aligned_acc": 0.988,
+   "conflicting_acc": 0.6635,
+   "gap": 0.3245,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.982
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.978
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.977
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.969
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.938
+      }
+     ],
+     "fit_conflicting_mass": 14.0
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_conf]",
+   "family": "dfr_inferred",
+   "supervision": "label_free",
+   "acc": 0.87,
+   "wga": 0.67,
+   "group_acc": {
+    "male attorney": 0.991,
+    "female attorney": 0.823,
+    "male teacher": 0.67,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.9935,
+   "conflicting_acc": 0.7465,
+   "gap": 0.247,
+   "extra": {
+    "dfr": {
+     "C": 0.1,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.982,
+       "sel_acc": 0.9855
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.983,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.984,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.986,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.986,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.982,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.966,
+       "sel_acc": 0.9775
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    },
+    "grouping": {
+     "score": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 44,
+      "auroc": 0.8094557538575944
+     },
+     "stop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "n_flagged": 0,
+      "n_true": 36,
+      "auroc": 0.8226125820321339
+     }
+    }
+   }
+  },
+  {
+   "method": "dfr[sae_knn_conf|select=true]",
+   "family": "diagnostic",
+   "supervision": "group_labels_selection",
+   "acc": 0.92,
+   "wga": 0.838,
+   "group_acc": {
+    "male attorney": 0.973,
+    "female attorney": 0.838,
+    "male teacher": 0.876,
+    "female teacher": 0.993
+   },
+   "aligned_acc": 0.983,
+   "conflicting_acc": 0.857,
+   "gap": 0.126,
+   "extra": {
+    "dfr": {
+     "C": 0.01,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.5,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.4444444444444444,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.3888888888888889,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.5555555555555556,
+       "sel_acc": 0.9865
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.6111111111111112,
+       "sel_acc": 0.986
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.7222222222222222,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9775
+      }
+     ],
+     "fit_conflicting_mass": 0.0
+    }
+   }
+  },
+  {
+   "method": "dfr[oracle]",
+   "family": "reference",
+   "supervision": "group_labels",
+   "acc": 0.95425,
+   "wga": 0.915,
+   "group_acc": {
+    "male attorney": 0.958,
+    "female attorney": 0.915,
+    "male teacher": 0.959,
+    "female teacher": 0.985
+   },
+   "aligned_acc": 0.9715,
+   "conflicting_acc": 0.937,
+   "gap": 0.034499999999999975,
+   "extra": {
+    "dfr": {
+     "C": 0.03,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9845
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.7222222222222222,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.8333333333333334,
+       "sel_acc": 0.9825
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.8888888888888888,
+       "sel_acc": 0.9795
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.8888888888888888,
+       "sel_acc": 0.977
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.9444444444444444,
+       "sel_acc": 0.969
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.9358452138492872,
+       "sel_acc": 0.9575
+      }
+     ],
+     "fit_conflicting_mass": 44.0
+    }
+   }
+  },
+  {
+   "method": "dfr[oracle|select=sae_knn]",
+   "family": "diagnostic",
+   "supervision": "group_labels",
+   "acc": 0.9065,
+   "wga": 0.78,
+   "group_acc": {
+    "male attorney": 0.987,
+    "female attorney": 0.865,
+    "male teacher": 0.78,
+    "female teacher": 0.994
+   },
+   "aligned_acc": 0.9905,
+   "conflicting_acc": 0.8225,
+   "gap": 0.16800000000000004,
+   "extra": {
+    "dfr": {
+     "C": 1.0,
+     "configs": [
+      {
+       "C": 1.0,
+       "sel_worst_group_acc": 0.983,
+       "sel_acc": 0.985
+      },
+      {
+       "C": 0.7,
+       "sel_worst_group_acc": 0.981,
+       "sel_acc": 0.9835
+      },
+      {
+       "C": 0.3,
+       "sel_worst_group_acc": 0.981,
+       "sel_acc": 0.983
+      },
+      {
+       "C": 0.1,
+       "sel_worst_group_acc": 0.976,
+       "sel_acc": 0.979
+      },
+      {
+       "C": 0.07,
+       "sel_worst_group_acc": 0.972,
+       "sel_acc": 0.9775
+      },
+      {
+       "C": 0.03,
+       "sel_worst_group_acc": 0.961,
+       "sel_acc": 0.97
+      },
+      {
+       "C": 0.01,
+       "sel_worst_group_acc": 0.935,
+       "sel_acc": 0.9565
+      }
+     ],
+     "fit_conflicting_mass": 44.0
+    }
+   }
+  },
+  {
+   "method": "leace[sae_knn]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.89125,
+   "wga": 0.727,
+   "group_acc": {
+    "male attorney": 0.994,
+    "female attorney": 0.849,
+    "male teacher": 0.727,
+    "female teacher": 0.995
+   },
+   "aligned_acc": 0.9945,
+   "conflicting_acc": 0.788,
+   "gap": 0.20650000000000002,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[sae_knn_dw]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.88775,
+   "wga": 0.713,
+   "group_acc": {
+    "male attorney": 0.992,
+    "female attorney": 0.854,
+    "male teacher": 0.713,
+    "female teacher": 0.992
+   },
+   "aligned_acc": 0.992,
+   "conflicting_acc": 0.7835,
+   "gap": 0.20850000000000002,
+   "extra": {
+    "n_fit": 32
+   }
+  },
+  {
+   "method": "leace[raw_knn]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.89125,
+   "wga": 0.727,
+   "group_acc": {
+    "male attorney": 0.994,
+    "female attorney": 0.849,
+    "male teacher": 0.727,
+    "female teacher": 0.995
+   },
+   "aligned_acc": 0.9945,
+   "conflicting_acc": 0.788,
+   "gap": 0.20650000000000002,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[sae_gmm]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.8715,
+   "wga": 0.659,
+   "group_acc": {
+    "male attorney": 0.994,
+    "female attorney": 0.841,
+    "male teacher": 0.659,
+    "female teacher": 0.992
+   },
+   "aligned_acc": 0.993,
+   "conflicting_acc": 0.75,
+   "gap": 0.243,
+   "extra": {
+    "n_fit": 1276
+   }
+  },
+  {
+   "method": "leace[sae_gmm_dw]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.9045,
+   "wga": 0.769,
+   "group_acc": {
+    "male attorney": 0.993,
+    "female attorney": 0.862,
+    "male teacher": 0.769,
+    "female teacher": 0.994
+   },
+   "aligned_acc": 0.9935,
+   "conflicting_acc": 0.8155,
+   "gap": 0.17800000000000005,
+   "extra": {
+    "n_fit": 1448
+   }
+  },
+  {
+   "method": "leace[raw_gmm]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.89225,
+   "wga": 0.733,
+   "group_acc": {
+    "male attorney": 0.992,
+    "female attorney": 0.848,
+    "male teacher": 0.733,
+    "female teacher": 0.996
+   },
+   "aligned_acc": 0.994,
+   "conflicting_acc": 0.7905,
+   "gap": 0.20350000000000001,
+   "extra": {
+    "n_fit": 1360
+   }
+  },
+  {
+   "method": "leace[erm_errors]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.80075,
+   "wga": 0.527,
+   "group_acc": {
+    "male attorney": 0.995,
+    "female attorney": 0.726,
+    "male teacher": 0.527,
+    "female teacher": 0.955
+   },
+   "aligned_acc": 0.975,
+   "conflicting_acc": 0.6265,
+   "gap": 0.34850000000000003,
+   "extra": {
+    "n_fit": 28
+   }
+  },
+  {
+   "method": "leace[sae_knn_conf]",
+   "family": "leace_inferred",
+   "supervision": "label_free",
+   "acc": 0.89125,
+   "wga": 0.727,
+   "group_acc": {
+    "male attorney": 0.994,
+    "female attorney": 0.849,
+    "male teacher": 0.727,
+    "female teacher": 0.995
+   },
+   "aligned_acc": 0.9945,
+   "conflicting_acc": 0.788,
+   "gap": 0.20650000000000002,
+   "extra": {
+    "skipped": "a pseudo-group has fewer than 2 examples; unedited probe"
+   }
+  },
+  {
+   "method": "leace[oracle]",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.9485,
+   "wga": 0.917,
+   "group_acc": {
+    "male attorney": 0.973,
+    "female attorney": 0.917,
+    "male teacher": 0.922,
+    "female teacher": 0.982
+   },
+   "aligned_acc": 0.9775,
+   "conflicting_acc": 0.9195,
+   "gap": 0.05800000000000005,
+   "extra": {
+    "n_fit": 88
+   }
+  },
+  {
+   "method": "leace_gender",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.94625,
+   "wga": 0.921,
+   "group_acc": {
+    "male attorney": 0.972,
+    "female attorney": 0.922,
+    "male teacher": 0.921,
+    "female teacher": 0.97
+   },
+   "aligned_acc": 0.971,
+   "conflicting_acc": 0.9215,
+   "gap": 0.04949999999999999,
+   "extra": {
+    "n_fit": 408
+   }
+  },
+  {
+   "method": "leace_gender|retrain",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.919,
+   "wga": 0.821,
+   "group_acc": {
+    "male attorney": 0.984,
+    "female attorney": 0.888,
+    "male teacher": 0.821,
+    "female teacher": 0.983
+   },
+   "aligned_acc": 0.9835,
+   "conflicting_acc": 0.8545,
+   "gap": 0.129,
+   "extra": {
+    "n_fit": 408
+   }
+  },
+  {
+   "method": "sae_gender_oracle",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.95075,
+   "wga": 0.904,
+   "group_acc": {
+    "male attorney": 0.984,
+    "female attorney": 0.941,
+    "male teacher": 0.904,
+    "female teacher": 0.974
+   },
+   "aligned_acc": 0.979,
+   "conflicting_acc": 0.9225,
+   "gap": 0.056499999999999995,
+   "extra": {
+    "k": 2,
+    "sweep": [
+     {
+      "k": 1,
+      "stop_wga": 0.5555555555555556,
+      "test_acc": 0.9075,
+      "test_wga": 0.723
+     },
+     {
+      "k": 2,
+      "stop_wga": 0.7777777777777778,
+      "test_acc": 0.95075,
+      "test_wga": 0.904
+     },
+     {
+      "k": 4,
+      "stop_wga": 0.7777777777777778,
+      "test_acc": 0.94975,
+      "test_wga": 0.903
+     },
+     {
+      "k": 8,
+      "stop_wga": 0.7777777777777778,
+      "test_acc": 0.9505,
+      "test_wga": 0.908
+     },
+     {
+      "k": 16,
+      "stop_wga": 0.7777777777777778,
+      "test_acc": 0.94875,
+      "test_wga": 0.903
+     },
+     {
+      "k": 32,
+      "stop_wga": 0.7777777777777778,
+      "test_acc": 0.94725,
+      "test_wga": 0.902
+     },
+     {
+      "k": 64,
+      "stop_wga": 0.7777777777777778,
+      "test_acc": 0.94625,
+      "test_wga": 0.899
+     }
+    ],
+    "top_latents": [
+     {
+      "latent": 3497,
+      "score": 8.809851169586182
+     },
+     {
+      "latent": 1208,
+      "score": 8.082879066467285
+     },
+     {
+      "latent": 5195,
+      "score": 7.705632925033569
+     },
+     {
+      "latent": 15496,
+      "score": 7.244190812110901
+     },
+     {
+      "latent": 5789,
+      "score": 6.686532258987427
+     },
+     {
+      "latent": 13888,
+      "score": 5.53338098526001
+     },
+     {
+      "latent": 5360,
+      "score": 4.904237866401672
+     },
+     {
+      "latent": 11994,
+      "score": 4.35311084985733
+     },
+     {
+      "latent": 15231,
+      "score": 4.107126533985138
+     },
+     {
+      "latent": 5077,
+      "score": 3.912266254425049
+     }
+    ]
+   }
+  },
+  {
+   "method": "sae_gender_oracle|retrain",
+   "family": "reference",
+   "supervision": "gender_labels",
+   "acc": 0.91525,
+   "wga": 0.793,
+   "group_acc": {
+    "male attorney": 0.993,
+    "female attorney": 0.884,
+    "male teacher": 0.793,
+    "female teacher": 0.991
+   },
+   "aligned_acc": 0.992,
+   "conflicting_acc": 0.8385,
+   "gap": 0.15349999999999997,
+   "extra": {
+    "k": 2
+   }
+  }
+ ],
+ "grouping_quality": {
+  "sae_knn": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 44,
+    "auroc": 0.6641569064881949
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 36,
+    "auroc": 0.6808384249830278
+   }
+  },
+  "sae_knn_dw": {
+   "score": {
+    "precision": 0.11538461538461539,
+    "recall": 0.06818181818181818,
+    "n_flagged": 26,
+    "n_true": 44,
+    "auroc": 0.8267568321249303
+   },
+   "stop": {
+    "precision": 0.125,
+    "recall": 0.08333333333333333,
+    "n_flagged": 24,
+    "n_true": 36,
+    "auroc": 0.8596684770310026
+   }
+  },
+  "raw_knn": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 44,
+    "auroc": 0.6518869678378881
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 36,
+    "auroc": 0.6588594704684317
+   }
+  },
+  "sae_gmm": {
+   "score": {
+    "precision": 0.018995929443690638,
+    "recall": 0.3181818181818182,
+    "n_flagged": 737,
+    "n_true": 44,
+    "auroc": 0.4699642126789366
+   },
+   "stop": {
+    "precision": 0.020030816640986132,
+    "recall": 0.3611111111111111,
+    "n_flagged": 649,
+    "n_true": 36,
+    "auroc": 0.5047804933242814
+   }
+  },
+  "sae_gmm_dw": {
+   "score": {
+    "precision": 0.052700922266139656,
+    "recall": 0.9090909090909091,
+    "n_flagged": 759,
+    "n_true": 44,
+    "auroc": 0.8386549544525004
+   },
+   "stop": {
+    "precision": 0.04667609618104668,
+    "recall": 0.9166666666666666,
+    "n_flagged": 707,
+    "n_true": 36,
+    "auroc": 0.8666553518895678
+   }
+  },
+  "raw_gmm": {
+   "score": {
+    "precision": 0.022919179734620022,
+    "recall": 0.4318181818181818,
+    "n_flagged": 829,
+    "n_true": 44,
+    "auroc": 0.5161275329986986
+   },
+   "stop": {
+    "precision": 0.019813519813519812,
+    "recall": 0.4722222222222222,
+    "n_flagged": 858,
+    "n_true": 36,
+    "auroc": 0.5356415478615072
+   }
+  },
+  "erm_errors": {
+   "score": {
+    "precision": 0.35714285714285715,
+    "recall": 0.11363636363636363,
+    "n_flagged": 14,
+    "n_true": 44,
+    "auroc": 0.8868981223275703
+   },
+   "stop": {
+    "precision": 0.32,
+    "recall": 0.2222222222222222,
+    "n_flagged": 25,
+    "n_true": 36,
+    "auroc": 0.9079260013577732
+   }
+  },
+  "sae_knn_conf": {
+   "score": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 44,
+    "auroc": 0.8094557538575944
+   },
+   "stop": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "n_flagged": 0,
+    "n_true": 36,
+    "auroc": 0.8226125820321339
+   }
+  },
+  "oracle": {
+   "score": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "n_flagged": 44,
+    "n_true": 44
+   },
+   "stop": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "n_flagged": 36,
+    "n_true": 36
+   }
+  }
+ },
+ "sizes": {
+  "train": {
+   "male attorney": 3920,
+   "female attorney": 80,
+   "male teacher": 80,
+   "female teacher": 3920
+  },
+  "score": {
+   "male attorney": 978,
+   "female attorney": 22,
+   "male teacher": 22,
+   "female teacher": 978
+  },
+  "stop": {
+   "male attorney": 982,
+   "female attorney": 18,
+   "male teacher": 18,
+   "female teacher": 982
+  },
+  "test": {
+   "male attorney": 1000,
+   "female attorney": 1000,
+   "male teacher": 1000,
+   "female teacher": 1000
+  }
+ },
+ "erm_score_mistakes": 14,
+ "erm_score_mistakes_conflicting": 5
+}

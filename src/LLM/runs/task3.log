@@ -1,0 +1,83 @@
+[extract] pool: 18543 bios {'train_pool': {'male attorney': 7000, 'female attorney': 600, 'male teacher': 600, 'female teacher': 6343}, 'test': {'male attorney': 1000, 'female attorney': 1000, 'male teacher': 1000, 'female teacher': 1000}}
+[extract] loading google/gemma-2-2b (bfloat16) on mps ...
+Loading weights:   0%|          | 0/288 [00:00<?, ?it/s]Loading weights:   0%|          | 1/288 [00:04<22:41,  4.74s/it]Loading weights:  85%|████████▌ | 245/288 [00:04<00:00, 68.63it/s]Loading weights: 100%|██████████| 288/288 [00:06<00:00, 47.96it/s]
+[extract] layer 22: Gemma Scope width 16k, average L0 72
+[extract] chunk 1/37 done, 1,262 tok/s, about 17.6 min left
+[extract] chunk 2/37 done, 1,270 tok/s, about 16.5 min left
+[extract] chunk 3/37 done, 1,265 tok/s, about 15.6 min left
+[extract] chunk 4/37 done, 1,265 tok/s, about 14.7 min left
+[extract] chunk 5/37 done, 1,265 tok/s, about 13.9 min left
+[extract] chunk 6/37 done, 1,264 tok/s, about 13.1 min left
+[extract] chunk 7/37 done, 1,266 tok/s, about 12.3 min left
+[extract] chunk 8/37 done, 1,268 tok/s, about 11.6 min left
+[extract] chunk 9/37 done, 1,268 tok/s, about 10.9 min left
+[extract] chunk 10/37 done, 1,267 tok/s, about 10.2 min left
+[extract] chunk 11/37 done, 1,270 tok/s, about 9.6 min left
+[extract] chunk 12/37 done, 1,272 tok/s, about 9.0 min left
+[extract] chunk 13/37 done, 1,272 tok/s, about 8.4 min left
+[extract] chunk 14/37 done, 1,272 tok/s, about 7.9 min left
+[extract] chunk 15/37 done, 1,274 tok/s, about 7.3 min left
+[extract] chunk 16/37 done, 1,275 tok/s, about 6.8 min left
+[extract] chunk 17/37 done, 1,275 tok/s, about 6.3 min left
+[extract] chunk 18/37 done, 1,270 tok/s, about 5.9 min left
+[extract] chunk 19/37 done, 1,267 tok/s, about 5.5 min left
+[extract] chunk 20/37 done, 1,265 tok/s, about 5.0 min left
+[extract] chunk 21/37 done, 1,263 tok/s, about 4.6 min left
+[extract] chunk 22/37 done, 1,263 tok/s, about 4.2 min left
+[extract] chunk 23/37 done, 1,262 tok/s, about 3.8 min left
+[extract] chunk 24/37 done, 1,263 tok/s, about 3.4 min left
+[extract] chunk 25/37 done, 1,263 tok/s, about 3.1 min left
+[extract] chunk 26/37 done, 1,262 tok/s, about 2.7 min left
+[extract] chunk 27/37 done, 1,261 tok/s, about 2.4 min left
+[extract] chunk 28/37 done, 1,262 tok/s, about 2.1 min left
+[extract] chunk 29/37 done, 1,263 tok/s, about 1.8 min left
+[extract] chunk 30/37 done, 1,263 tok/s, about 1.5 min left
+[extract] chunk 31/37 done, 1,264 tok/s, about 1.2 min left
+[extract] chunk 32/37 done, 1,264 tok/s, about 0.9 min left
+[extract] chunk 33/37 done, 1,264 tok/s, about 0.7 min left
+[extract] chunk 34/37 done, 1,263 tok/s, about 0.5 min left
+[extract] chunk 35/37 done, 1,263 tok/s, about 0.2 min left
+[extract] chunk 36/37 done, 1,264 tok/s, about 0.0 min left
+[extract] chunk 37/37 done, 1,263 tok/s, about 0.0 min left
+[extract] cache written to /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/cache/full_attorney_teacher
+[extract] done in 19.1 min; health: {
+  "layer_22": {
+    "fve": 0.780411251191936,
+    "mean_l0": 70.30795020687941,
+    "n_tokens": 1407825
+  }
+}
+[latents] seed 0: gender latents [3497, 1208] rank attribution [20, 16383], decision [1, 3], against_label [4, 3], random [13869, 11670], decision_balanced [1, 4], labeled [1, 2] (3s)
+[latents] seed 1: gender latents [3497, 1208] rank attribution [1, 16384], decision [1, 2], against_label [7, 2], random [11751, 8338], decision_balanced [1, 2], labeled [1, 2] (2s)
+[latents] seed 2: gender latents [3497, 1208] rank attribution [1, 16384], decision [1, 2], against_label [7, 3], random [10438, 4438], decision_balanced [1, 2], labeled [1, 2] (2s)
+[latents] seed 3: gender latents [3497, 5195] rank attribution [16384, 63], decision [1, 43], against_label [11, 9], random [14493, 3633], decision_balanced [1, 48], labeled [1, 2] (2s)
+[latents] seed 4: gender latents [3497, 1208] rank attribution [2, 1], decision [1, 3], against_label [8, 3], random [11085, 1988], decision_balanced [1, 4], labeled [1, 2] (2s)
+[latents] seed 5: gender latents [3497, 1208] rank attribution [1, 3], decision [1, 3], against_label [9, 3], random [3772, 6210], decision_balanced [1, 4], labeled [1, 2] (2s)
+[latents] seed 6: gender latents [3497, 1208] rank attribution [1, 16384], decision [1, 3], against_label [5, 2], random [13143, 8587], decision_balanced [1, 4], labeled [1, 2] (2s)
+[latents] seed 7: gender latents [3497, 1208] rank attribution [1, 18], decision [1, 3], against_label [5, 4], random [3855, 14578], decision_balanced [1, 4], labeled [1, 2] (2s)
+[latents] summary: /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/results/full_attorney_teacher_L22_corr0.98_mean/latents.md
+[experiment] seed 0 ...
+  ERM: test acc 0.891, WGA 0.727, gap 0.207; 14 score-half mistakes
+[experiment] seed 0 done in 47s
+[experiment] seed 1 ...
+  ERM: test acc 0.862, WGA 0.647, gap 0.264; 24 score-half mistakes
+[experiment] seed 1 done in 48s
+[experiment] seed 2 ...
+  ERM: test acc 0.859, WGA 0.640, gap 0.273; 15 score-half mistakes
+[experiment] seed 2 done in 48s
+[experiment] seed 3 ...
+  ERM: test acc 0.871, WGA 0.659, gap 0.247; 24 score-half mistakes
+[experiment] seed 3 done in 47s
+[experiment] seed 4 ...
+  ERM: test acc 0.868, WGA 0.669, gap 0.254; 22 score-half mistakes
+[experiment] seed 4 done in 48s
+[experiment] seed 5 ...
+  ERM: test acc 0.875, WGA 0.672, gap 0.236; 17 score-half mistakes
+[experiment] seed 5 done in 48s
+[experiment] seed 6 ...
+  ERM: test acc 0.865, WGA 0.647, gap 0.261; 19 score-half mistakes
+[experiment] seed 6 done in 46s
+[experiment] seed 7 ...
+  ERM: test acc 0.880, WGA 0.702, gap 0.231; 22 score-half mistakes
+[experiment] seed 7 done in 48s
+[experiment] summary: /Users/meghanaindukuri/Desktop/sae-debias/src/LLM/runs/results/full_attorney_teacher_L22_corr0.98_mean/summary.md
